@@ -292,11 +292,13 @@ def pipeline_combine(input_dir, output):
 @click.option("--input", "input_path", default="data/interim/combined.json", show_default=True)
 @click.option("--output", default="data/interim/enriched.json", show_default=True)
 @click.option("--model", default=None, help="llm model ID (default: GIFTS_MODEL env or claude-haiku-4.5)")
-def pipeline_enrich(input_path, output, model):
+@click.option("--workers", default=3, show_default=True, type=click.IntRange(min=1), help="LLM calls to run at once")
+@click.option("--batch", is_flag=True, help="Use Anthropic's Batches API: half price, usually under an hour (Claude only)")
+def pipeline_enrich(input_path, output, model, workers, batch):
     """Extract donor and recipient names/titles/countries via LLM."""
     from foreign_gifts.pipeline.enrich import enrich
 
-    path = enrich(input_path, output, model)
+    path = enrich(input_path, output, model, workers, batch)
     click.echo(f"Enriched data written to {path}")
 
 

@@ -72,6 +72,16 @@ Asks the model to split `foreign_donor` into `donor_name` / `donor_title` / `don
 
 This step is incremental: it compares each record against the existing `data/interim/enriched.json` and reuses the prior result for anything already successfully enriched, only calling the LLM for new records or ones that failed last time. Delete `data/interim/enriched.json` first if you want to force a full re-enrichment.
 
+Each distinct donor/recipient string is sent only once per run, 3 at a time by default (`--workers` changes this). Rate-limited calls wait and retry automatically. Progress prints about every 10 seconds. Results are saved to `data/interim/enriched.json.partial.jsonl` as they arrive, so if a run is interrupted, run the same command again to resume.
+
+For large runs on a Claude model, add `--batch` to use Anthropic's Message Batches API:
+
+```bash
+uv run gifts pipeline enrich --model claude-haiku-4.5 --batch
+```
+
+This costs half as much and usually finishes within an hour (24 hours at most). The batch keeps running at Anthropic if you stop the command or your computer sleeps; run the same command again to reconnect and collect the results. Failed items are retried the next time you run `enrich`.
+
 ### 6. Anonymize agency employees
 
 ```bash

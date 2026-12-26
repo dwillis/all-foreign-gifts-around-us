@@ -4,11 +4,31 @@ Incremental: a record is skipped and its previous result reused if
 `output_path` already has a matching record with that detail filled in, so
 re-running this stage after new PDFs are extracted only calls the LLM for
 genuinely new records (or ones that failed to extract last time).
+
+Each distinct donor/recipient string is sent once per run, several at a time.
+Results are appended to `<output_path>.partial.jsonl` as they arrive, so an
+interrupted run picks up where it left off; `output_path` itself is only
+written once the run is complete.
+
+With `batch=True` the calls go through Anthropic's Message Batches API instead
+(half price, usually done within an hour). The batch ID is kept in
+`<output_path>.batch.json` until its results are collected, so an interrupted
+run reconnects to the same batch rather than paying for a new one.
 """
 
+import hashlib
 import json
+import os
+import random
+import threading
+import time
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
+import click
+
+from foreign_gifts import llm_batch
 from foreign_gifts.llm_client import get_model
 from foreign_gifts.models import DonorDetails, RecipientDetails
 
@@ -31,6 +51,16 @@ IDENTITY_FIELDS = [
     "foreign_donor",
     "circumstances",
 ]
+
+DONOR_FIELDS = ["donor_name", "donor_title", "donor_country"]
+RECIPIENT_FIELDS = ["recipient_name", "recipient_title"]
+
+DEFAULT_WORKERS = 3
+RATE_LIMIT_STATUSES = {429, 529}  # rate limited, API overloaded
+MAX_ATTEMPTS = 7
+BACKOFF_SECONDS = 2  # doubles each attempt, up to MAX_BACKOFF_SECONDS
+MAX_BACKOFF_SECONDS = 60
+PROGRESS_INTERVAL_SECONDS = 10
 
 
 def _identity_key(record: dict) -> tuple:
@@ -58,59 +88,205 @@ def extract_recipient_details(name_and_title: str, model) -> dict:
     return json.loads(response.text())
 
 
+# kind -> (source field, fields to fill in, extraction function)
+KINDS = {
+    "donor": ("foreign_donor", DONOR_FIELDS, extract_donor_details),
+    "recipient": ("name_and_title", RECIPIENT_FIELDS, extract_recipient_details),
+}
+
+# kind -> (system prompt, schema), for building batch requests
+BATCH_SPECS = {
+    "donor": (DONOR_SYSTEM_PROMPT, DonorDetails),
+    "recipient": (RECIPIENT_SYSTEM_PROMPT, RecipientDetails),
+}
+
+
+def _load_checkpoint(path: Path) -> dict[tuple[str, str], dict]:
+    if not path.exists():
+        return {}
+    results = {}
+    for line in path.read_text().splitlines():
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue  # blank, or cut off when a previous run was killed
+        results[(entry["kind"], entry["text"])] = entry["details"]
+    return results
+
+
+def _checkpoint_line(kind: str, text: str, details: dict) -> str:
+    return json.dumps({"kind": kind, "text": text, "details": details}) + "\n"
+
+
+def _extract_with_backoff(kind: str, text: str, model, stop: threading.Event) -> dict:
+    """Extract details, waiting and retrying when the API says to slow down."""
+    for attempt in range(MAX_ATTEMPTS):
+        try:
+            return KINDS[kind][2](text, model)
+        except Exception as e:
+            if getattr(e, "status_code", None) not in RATE_LIMIT_STATUSES or attempt == MAX_ATTEMPTS - 1:
+                raise
+            delay = min(BACKOFF_SECONDS * 2**attempt, MAX_BACKOFF_SECONDS)
+            if stop.wait(delay * random.uniform(0.5, 1)):
+                raise  # the run is shutting down
+
+
+def _run_calls(
+    pending: list[tuple[str, str]], results: dict, checkpoint: Path, model, workers: int
+) -> None:
+    """Extract every (kind, text) in `pending`, adding to `results` and `checkpoint`."""
+    total = len(pending)
+    failed = 0
+    start = last_report = time.monotonic()
+    print(f"Enrich: {total} LLM call(s) to make, {workers} at a time", flush=True)
+
+    stop = threading.Event()
+    executor = ThreadPoolExecutor(max_workers=workers)
+    try:
+        with checkpoint.open("a") as f:
+            f.write("\n")  # so a line cut off by a crash can't swallow the next one
+            futures = {
+                executor.submit(_extract_with_backoff, kind, text, model, stop): (kind, text)
+                for kind, text in pending
+            }
+            for done, future in enumerate(as_completed(futures), start=1):
+                kind, text = futures[future]
+                try:
+                    details = future.result()
+                except Exception as e:
+                    failed += 1
+                    print(f"  [{kind} extraction failed for {text!r}: {e}]", flush=True)
+                else:
+                    results[(kind, text)] = details
+                    f.write(_checkpoint_line(kind, text, details))
+                    f.flush()
+
+                now = time.monotonic()
+                if done == total or now - last_report >= PROGRESS_INTERVAL_SECONDS:
+                    last_report = now
+                    minutes_left = (now - start) / done * (total - done) / 60
+                    print(
+                        f"  {done}/{total} ({done / total:.0%}), {failed} failed, ~{minutes_left:.0f} min left",
+                        flush=True,
+                    )
+    except KeyboardInterrupt:
+        print(f"\nInterrupted. Progress is saved in {checkpoint}; run the same command to resume.", flush=True)
+        raise
+    finally:
+        stop.set()
+        executor.shutdown(cancel_futures=True)
+
+
+def _custom_id(kind: str, text: str) -> str:
+    """A stable ID, so results can be matched up even after a restart."""
+    return f"{kind}-{hashlib.sha256(text.encode()).hexdigest()[:40]}"
+
+
+def _run_batch(pending: list[tuple[str, str]], results: dict, checkpoint: Path, state: Path, model) -> None:
+    """Like _run_calls, but through the Batches API."""
+    llm_batch.require_claude(model)
+    client = llm_batch.get_client(model)
+    todo = {_custom_id(kind, text): (kind, text) for kind, text in pending}
+
+    while todo:
+        reconnecting = state.exists()
+        if reconnecting:
+            batch_id = json.loads(state.read_text())["batch_id"]
+            print(f"Enrich: reconnecting to {batch_id}", flush=True)
+        else:
+            requests = [
+                llm_batch.build_request(model, custom_id, text, *BATCH_SPECS[kind])
+                for custom_id, (kind, text) in todo.items()
+            ]
+            batch_id = client.messages.batches.create(requests=requests).id
+            state.write_text(json.dumps({"batch_id": batch_id}))
+            print(f"Enrich: submitted {len(requests)} call(s) as {batch_id}", flush=True)
+
+        try:
+            llm_batch.wait_for_batch(client, batch_id)
+        except KeyboardInterrupt:
+            print(f"\nStopped waiting, but {batch_id} is still running. Run the same command to collect it.", flush=True)
+            raise
+
+        succeeded = 0
+        errors = Counter()
+        with checkpoint.open("a") as f:
+            f.write("\n")
+            for custom_id, details, error in llm_batch.iter_results(client, batch_id):
+                key = todo.pop(custom_id, None)
+                if key is None:
+                    continue  # already collected, or no longer in the input
+                if error:
+                    errors[error] += 1
+                else:
+                    succeeded += 1
+                    results[key] = details
+                    f.write(_checkpoint_line(*key, details))
+        state.unlink()
+
+        print(f"  {succeeded} succeeded, {errors.total()} failed", flush=True)
+        for error, count in errors.most_common():
+            print(f"  {count} failed: {error}", flush=True)
+        if not reconnecting:
+            break  # everything was submitted; only a saved batch can leave newer records over
+
+
 def enrich(
     input_path: str = "data/interim/combined.json",
     output_path: str = "data/interim/enriched.json",
     model_id: str | None = None,
+    workers: int = DEFAULT_WORKERS,
+    batch: bool = False,
 ) -> str:
     records = json.loads(Path(input_path).read_text())
     previous = _load_previous(output_path)
 
-    model = None
-    donor_calls = 0
-    recipient_calls = 0
-
-    def resolved_model():
-        nonlocal model
-        if model is None:
-            model = get_model(model_id)
-        return model
-
-    for record in records:
-        prior = previous.get(_identity_key(record))
-
-        foreign_donor = record.get("foreign_donor")
-        if foreign_donor:
-            if prior and (prior.get("donor_name") or prior.get("donor_title") or prior.get("donor_country")):
-                record["donor_name"] = prior.get("donor_name", "")
-                record["donor_title"] = prior.get("donor_title", "")
-                record["donor_country"] = prior.get("donor_country", "")
-            else:
-                donor_calls += 1
-                try:
-                    record.update(extract_donor_details(foreign_donor, resolved_model()))
-                except Exception as e:
-                    print(f"  [donor extraction failed for {foreign_donor!r}: {e}]")
-                    record.setdefault("donor_name", "")
-                    record.setdefault("donor_title", "")
-                    record.setdefault("donor_country", "")
-
-        name_and_title = record.get("name_and_title")
-        if name_and_title:
-            if prior and (prior.get("recipient_name") or prior.get("recipient_title")):
-                record["recipient_name"] = prior.get("recipient_name", "")
-                record["recipient_title"] = prior.get("recipient_title", "")
-            else:
-                recipient_calls += 1
-                try:
-                    record.update(extract_recipient_details(name_and_title, resolved_model()))
-                except Exception as e:
-                    print(f"  [recipient extraction failed for {name_and_title!r}: {e}]")
-                    record.setdefault("recipient_name", "")
-                    record.setdefault("recipient_title", "")
-
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(records, indent=2))
-    print(f"Enrich: {donor_calls} donor + {recipient_calls} recipient LLM call(s); the rest reused from {output_path}")
+    checkpoint = Path(f"{output_path}.partial.jsonl")
+    batch_state = Path(f"{output_path}.batch.json")
+    results = _load_checkpoint(checkpoint)
+    if results:
+        print(f"Enrich: resuming with {len(results)} result(s) from {checkpoint}")
+
+    needed = []  # (record, kind, text) for everything not reusable from output_path
+    for record in records:
+        prior = previous.get(_identity_key(record))
+        for kind, (source, fields, _) in KINDS.items():
+            text = record.get(source)
+            if not text:
+                continue
+            if prior and any(prior.get(field) for field in fields):
+                record.update({field: prior.get(field, "") for field in fields})
+            else:
+                needed.append((record, kind, text))
+
+    # dict.fromkeys dedupes while keeping record order
+    pending = [key for key in dict.fromkeys((kind, text) for _, kind, text in needed) if key not in results]
+    if pending:
+        # Resolved once up front, so a bad model ID stops the run immediately.
+        model = get_model(model_id)
+        if batch:
+            _run_batch(pending, results, checkpoint, batch_state, model)
+        elif batch_state.exists():
+            raise click.ClickException(
+                f"A batch is still outstanding. Collect it with --batch, or delete {batch_state} to ignore it."
+            )
+        else:
+            _run_calls(pending, results, checkpoint, model, workers)
+
+    for record, kind, text in needed:
+        details = results.get((kind, text), {})
+        record.update({field: details.get(field, "") for field in KINDS[kind][1]})
+
+    tmp = Path(f"{output_path}.tmp")
+    tmp.write_text(json.dumps(records, indent=2))
+    os.replace(tmp, out)
+    checkpoint.unlink(missing_ok=True)
+
+    donor_calls = sum(kind == "donor" for kind, _ in pending)
+    print(
+        f"Enrich: {donor_calls} donor + {len(pending) - donor_calls} recipient LLM call(s) "
+        f"for {len(records)} records; the rest reused"
+    )
     return str(out)
