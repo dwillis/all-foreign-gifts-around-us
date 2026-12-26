@@ -181,3 +181,6 @@ data/visualizations/
 # Backup files
 *.bak
 *.backup
+
+# Local scratch script
+extract_data_claude.py
