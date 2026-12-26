@@ -1,0 +1,270 @@
+alias,country,iso3,region,type
+Afghanistan,Afghanistan,AFG,South Asia,country
+Islamic Republic of Afghanistan,Afghanistan,AFG,South Asia,country
+Albania,Albania,ALB,Europe,country
+Algeria,Algeria,DZA,Middle East & North Africa,country
+People's Democratic Republic of Algeria,Algeria,DZA,Middle East & North Africa,country
+Angola,Angola,AGO,Sub-Saharan Africa,country
+Argentina,Argentina,ARG,Latin America & Caribbean,country
+Argentine Republic,Argentina,ARG,Latin America & Caribbean,country
+Armenia,Armenia,ARM,Central Asia & Caucasus,country
+Australia,Australia,AUS,East Asia & Pacific,country
+Austria,Austria,AUT,Europe,country
+Azerbaijan,Azerbaijan,AZE,Central Asia & Caucasus,country
+Republic of Azerbaijan,Azerbaijan,AZE,Central Asia & Caucasus,country
+Bahamas,Bahamas,BHS,Latin America & Caribbean,country
+Commonwealth of The Bahamas,Bahamas,BHS,Latin America & Caribbean,country
+Bahrain,Bahrain,BHR,Middle East & North Africa,country
+Kingdom of Bahrain,Bahrain,BHR,Middle East & North Africa,country
+Bangladesh,Bangladesh,BGD,South Asia,country
+The People's Republic of Bangladesh,Bangladesh,BGD,South Asia,country
+Belgium,Belgium,BEL,Europe,country
+Kingdom of Belgium,Belgium,BEL,Europe,country
+Belize,Belize,BLZ,Latin America & Caribbean,country
+Benin,Benin,BEN,Sub-Saharan Africa,country
+Bhutan,Bhutan,BTN,South Asia,country
+Bolivia,Bolivia,BOL,Latin America & Caribbean,country
+Bosnia and Herzegovina,Bosnia and Herzegovina,BIH,Europe,country
+Bosnia & Herzegovina,Bosnia and Herzegovina,BIH,Europe,country
+Botswana,Botswana,BWA,Sub-Saharan Africa,country
+Brazil,Brazil,BRA,Latin America & Caribbean,country
+Federative Republic of Brazil,Brazil,BRA,Latin America & Caribbean,country
+Brunei,Brunei,BRN,East Asia & Pacific,country
+Brunei Darussalam,Brunei,BRN,East Asia & Pacific,country
+Bulgaria,Bulgaria,BGR,Europe,country
+Burkina Faso,Burkina Faso,BFA,Sub-Saharan Africa,country
+Cabo Verde,Cabo Verde,CPV,Sub-Saharan Africa,country
+Cape Verde,Cabo Verde,CPV,Sub-Saharan Africa,country
+Cambodia,Cambodia,KHM,East Asia & Pacific,country
+Cameroon,Cameroon,CMR,Sub-Saharan Africa,country
+Canada,Canada,CAN,North America,country
+Chile,Chile,CHL,Latin America & Caribbean,country
+China,China,CHN,East Asia & Pacific,country
+People's Republic of China,China,CHN,East Asia & Pacific,country
+Colombia,Colombia,COL,Latin America & Caribbean,country
+Republic of Colombia,Colombia,COL,Latin America & Caribbean,country
+Comoros,Comoros,COM,Sub-Saharan Africa,country
+Union of the Comoros,Comoros,COM,Sub-Saharan Africa,country
+Congo (Brazzaville),Congo (Brazzaville),COG,Sub-Saharan Africa,country
+Republic of Congo,Congo (Brazzaville),COG,Sub-Saharan Africa,country
+Republic of the Congo,Congo (Brazzaville),COG,Sub-Saharan Africa,country
+Congo (Kinshasa),Congo (Kinshasa),COD,Sub-Saharan Africa,country
+Democratic Republic of Congo,Congo (Kinshasa),COD,Sub-Saharan Africa,country
+Democratic Republic of the Congo,Congo (Kinshasa),COD,Sub-Saharan Africa,country
+Cook Islands,Cook Islands,COK,East Asia & Pacific,country
+Costa Rica,Costa Rica,CRI,Latin America & Caribbean,country
+Côte d'Ivoire,Côte d'Ivoire,CIV,Sub-Saharan Africa,country
+Cote d'Ivoire,Côte d'Ivoire,CIV,Sub-Saharan Africa,country
+Ivory Coast,Côte d'Ivoire,CIV,Sub-Saharan Africa,country
+Croatia,Croatia,HRV,Europe,country
+Cuba,Cuba,CUB,Latin America & Caribbean,country
+Cyprus,Cyprus,CYP,Europe,country
+Republic of Cyprus,Cyprus,CYP,Europe,country
+Czech Republic,Czech Republic,CZE,Europe,country
+Czechia,Czech Republic,CZE,Europe,country
+Denmark,Denmark,DNK,Europe,country
+Djibouti,Djibouti,DJI,Sub-Saharan Africa,country
+Dominican Republic,Dominican Republic,DOM,Latin America & Caribbean,country
+Ecuador,Ecuador,ECU,Latin America & Caribbean,country
+Egypt,Egypt,EGY,Middle East & North Africa,country
+Arab Republic of Egypt,Egypt,EGY,Middle East & North Africa,country
+The Arab Republic of Egypt,Egypt,EGY,Middle East & North Africa,country
+El Salvador,El Salvador,SLV,Latin America & Caribbean,country
+Equatorial Guinea,Equatorial Guinea,GNQ,Sub-Saharan Africa,country
+Estonia,Estonia,EST,Europe,country
+Eswatini,Eswatini,SWZ,Sub-Saharan Africa,country
+Swaziland,Eswatini,SWZ,Sub-Saharan Africa,country
+Kingdom of Swaziland,Eswatini,SWZ,Sub-Saharan Africa,country
+Ethiopia,Ethiopia,ETH,Sub-Saharan Africa,country
+Finland,Finland,FIN,Europe,country
+France,France,FRA,Europe,country
+French Republic,France,FRA,Europe,country
+French Polynesia,France,FRA,Europe,country
+Gabon,Gabon,GAB,Sub-Saharan Africa,country
+Gabonese Republic,Gabon,GAB,Sub-Saharan Africa,country
+Gambia,Gambia,GMB,Sub-Saharan Africa,country
+The Gambia,Gambia,GMB,Sub-Saharan Africa,country
+Georgia,Georgia,GEO,Central Asia & Caucasus,country
+Germany,Germany,DEU,Europe,country
+Federal Republic of Germany,Germany,DEU,Europe,country
+Ghana,Ghana,GHA,Sub-Saharan Africa,country
+Greece,Greece,GRC,Europe,country
+Hellenic Republic,Greece,GRC,Europe,country
+Guatemala,Guatemala,GTM,Latin America & Caribbean,country
+Guinea,Guinea,GIN,Sub-Saharan Africa,country
+Guyana,Guyana,GUY,Latin America & Caribbean,country
+Haiti,Haiti,HTI,Latin America & Caribbean,country
+Honduras,Honduras,HND,Latin America & Caribbean,country
+Hungary,Hungary,HUN,Europe,country
+Iceland,Iceland,ISL,Europe,country
+India,India,IND,South Asia,country
+Republic of India,India,IND,South Asia,country
+Indonesia,Indonesia,IDN,East Asia & Pacific,country
+Iran,Iran,IRN,Middle East & North Africa,country
+Iraq,Iraq,IRQ,Middle East & North Africa,country
+Republic of Iraq,Iraq,IRQ,Middle East & North Africa,country
+Kurdistan Regional Government,Iraq,IRQ,Middle East & North Africa,country
+Ireland,Ireland,IRL,Europe,country
+Israel,Israel,ISR,Middle East & North Africa,country
+Italy,Italy,ITA,Europe,country
+Italian Republic,Italy,ITA,Europe,country
+Jamaica,Jamaica,JAM,Latin America & Caribbean,country
+Japan,Japan,JPN,East Asia & Pacific,country
+Jordan,Jordan,JOR,Middle East & North Africa,country
+Hashemite Kingdom of Jordan,Jordan,JOR,Middle East & North Africa,country
+Kazakhstan,Kazakhstan,KAZ,Central Asia & Caucasus,country
+Kenya,Kenya,KEN,Sub-Saharan Africa,country
+Kosovo,Kosovo,XKX,Europe,country
+Kuwait,Kuwait,KWT,Middle East & North Africa,country
+Kyrgyzstan,Kyrgyzstan,KGZ,Central Asia & Caucasus,country
+Kyrgyz Republic,Kyrgyzstan,KGZ,Central Asia & Caucasus,country
+Laos,Laos,LAO,East Asia & Pacific,country
+Lao People's Democratic Republic,Laos,LAO,East Asia & Pacific,country
+Latvia,Latvia,LVA,Europe,country
+Lebanon,Lebanon,LBN,Middle East & North Africa,country
+Lebanese Republic,Lebanon,LBN,Middle East & North Africa,country
+Republic of Lebanon,Lebanon,LBN,Middle East & North Africa,country
+Lesotho,Lesotho,LSO,Sub-Saharan Africa,country
+Liberia,Liberia,LBR,Sub-Saharan Africa,country
+Republic of Liberia,Liberia,LBR,Sub-Saharan Africa,country
+Libya,Libya,LBY,Middle East & North Africa,country
+Great Socialist People's Libyan Arab Jamahiriya,Libya,LBY,Middle East & North Africa,country
+Liechtenstein,Liechtenstein,LIE,Europe,country
+Lithuania,Lithuania,LTU,Europe,country
+Luxembourg,Luxembourg,LUX,Europe,country
+Macau,Macau,MAC,East Asia & Pacific,country
+Madagascar,Madagascar,MDG,Sub-Saharan Africa,country
+Malawi,Malawi,MWI,Sub-Saharan Africa,country
+Malaysia,Malaysia,MYS,East Asia & Pacific,country
+Maldives,Maldives,MDV,South Asia,country
+Mali,Mali,MLI,Sub-Saharan Africa,country
+Malta,Malta,MLT,Europe,country
+Marshall Islands,Marshall Islands,MHL,East Asia & Pacific,country
+Republic of the Marshall Islands,Marshall Islands,MHL,East Asia & Pacific,country
+Mauritania,Mauritania,MRT,Sub-Saharan Africa,country
+Mauritius,Mauritius,MUS,Sub-Saharan Africa,country
+Mexico,Mexico,MEX,Latin America & Caribbean,country
+United Mexican States,Mexico,MEX,Latin America & Caribbean,country
+Moldova,Moldova,MDA,Europe,country
+Republic of Moldova,Moldova,MDA,Europe,country
+Monaco,Monaco,MCO,Europe,country
+Mongolia,Mongolia,MNG,East Asia & Pacific,country
+Montenegro,Montenegro,MNE,Europe,country
+Morocco,Morocco,MAR,Middle East & North Africa,country
+Myanmar,Myanmar,MMR,East Asia & Pacific,country
+Burma,Myanmar,MMR,East Asia & Pacific,country
+Union of Burma,Myanmar,MMR,East Asia & Pacific,country
+Republic of the Union of Myanmar,Myanmar,MMR,East Asia & Pacific,country
+Namibia,Namibia,NAM,Sub-Saharan Africa,country
+Nepal,Nepal,NPL,South Asia,country
+Netherlands,Netherlands,NLD,Europe,country
+The Netherlands,Netherlands,NLD,Europe,country
+Kingdom of the Netherlands,Netherlands,NLD,Europe,country
+New Zealand,New Zealand,NZL,East Asia & Pacific,country
+Niger,Niger,NER,Sub-Saharan Africa,country
+Nigeria,Nigeria,NGA,Sub-Saharan Africa,country
+Federal Republic of Nigeria,Nigeria,NGA,Sub-Saharan Africa,country
+North Korea,North Korea,PRK,East Asia & Pacific,country
+Democratic People's Republic of Korea,North Korea,PRK,East Asia & Pacific,country
+North Macedonia,North Macedonia,MKD,Europe,country
+Macedonia,North Macedonia,MKD,Europe,country
+Republic of Macedonia,North Macedonia,MKD,Europe,country
+Norway,Norway,NOR,Europe,country
+Oman,Oman,OMN,Middle East & North Africa,country
+Sultanate of Oman,Oman,OMN,Middle East & North Africa,country
+Pakistan,Pakistan,PAK,South Asia,country
+Islamic Republic of Pakistan,Pakistan,PAK,South Asia,country
+Palau,Palau,PLW,East Asia & Pacific,country
+Republic of Palau,Palau,PLW,East Asia & Pacific,country
+Palestinian Authority,Palestinian Authority,PSE,Middle East & North Africa,country
+Palestine,Palestinian Authority,PSE,Middle East & North Africa,country
+Panama,Panama,PAN,Latin America & Caribbean,country
+Papua New Guinea,Papua New Guinea,PNG,East Asia & Pacific,country
+Paraguay,Paraguay,PRY,Latin America & Caribbean,country
+Peru,Peru,PER,Latin America & Caribbean,country
+Republic of Peru,Peru,PER,Latin America & Caribbean,country
+Philippines,Philippines,PHL,East Asia & Pacific,country
+Republic of the Philippines,Philippines,PHL,East Asia & Pacific,country
+Poland,Poland,POL,Europe,country
+Republic of Poland,Poland,POL,Europe,country
+Portugal,Portugal,PRT,Europe,country
+Qatar,Qatar,QAT,Middle East & North Africa,country
+State of Qatar,Qatar,QAT,Middle East & North Africa,country
+Unknown; Qatar,Qatar,QAT,Middle East & North Africa,country
+Romania,Romania,ROU,Europe,country
+Russia,Russia,RUS,Europe,country
+Russian Federation,Russia,RUS,Europe,country
+Rwanda,Rwanda,RWA,Sub-Saharan Africa,country
+Samoa,Samoa,WSM,East Asia & Pacific,country
+Saudi Arabia,Saudi Arabia,SAU,Middle East & North Africa,country
+Kingdom of Saudi Arabia,Saudi Arabia,SAU,Middle East & North Africa,country
+Senegal,Senegal,SEN,Sub-Saharan Africa,country
+Serbia,Serbia,SRB,Europe,country
+Sierra Leone,Sierra Leone,SLE,Sub-Saharan Africa,country
+Singapore,Singapore,SGP,East Asia & Pacific,country
+Slovakia,Slovakia,SVK,Europe,country
+Slovak Republic,Slovakia,SVK,Europe,country
+Slovenia,Slovenia,SVN,Europe,country
+Solomon Islands,Solomon Islands,SLB,East Asia & Pacific,country
+Somalia,Somalia,SOM,Sub-Saharan Africa,country
+South Africa,South Africa,ZAF,Sub-Saharan Africa,country
+South Korea,South Korea,KOR,East Asia & Pacific,country
+Republic of Korea,South Korea,KOR,East Asia & Pacific,country
+Republic of South Korea,South Korea,KOR,East Asia & Pacific,country
+The Republic of Korea,South Korea,KOR,East Asia & Pacific,country
+Korea,South Korea,KOR,East Asia & Pacific,country
+South Sudan,South Sudan,SSD,Sub-Saharan Africa,country
+Spain,Spain,ESP,Europe,country
+Sri Lanka,Sri Lanka,LKA,South Asia,country
+Democratic Socialist Republic of Sri Lanka,Sri Lanka,LKA,South Asia,country
+St. Kitts and Nevis,St. Kitts and Nevis,KNA,Latin America & Caribbean,country
+Suriname,Suriname,SUR,Latin America & Caribbean,country
+Sweden,Sweden,SWE,Europe,country
+Switzerland,Switzerland,CHE,Europe,country
+Swiss Federal Councilor,Switzerland,CHE,Europe,country
+Syria,Syria,SYR,Middle East & North Africa,country
+Syrian Arab Republic,Syria,SYR,Middle East & North Africa,country
+Taiwan,Taiwan,TWN,East Asia & Pacific,country
+Chinese Taipei,Taiwan,TWN,East Asia & Pacific,country
+Chinese Taipei (Taiwan),Taiwan,TWN,East Asia & Pacific,country
+Tajikistan,Tajikistan,TJK,Central Asia & Caucasus,country
+Republic of Tajikistan,Tajikistan,TJK,Central Asia & Caucasus,country
+Tanzania,Tanzania,TZA,Sub-Saharan Africa,country
+United Republic of Tanzania,Tanzania,TZA,Sub-Saharan Africa,country
+Thailand,Thailand,THA,East Asia & Pacific,country
+Kingdom of Thailand,Thailand,THA,East Asia & Pacific,country
+Timor-Leste,Timor-Leste,TLS,East Asia & Pacific,country
+Democratic Republic of Timor-Leste,Timor-Leste,TLS,East Asia & Pacific,country
+Togo,Togo,TGO,Sub-Saharan Africa,country
+Trinidad and Tobago,Trinidad and Tobago,TTO,Latin America & Caribbean,country
+Tunisia,Tunisia,TUN,Middle East & North Africa,country
+Turkey,Turkey,TUR,Middle East & North Africa,country
+Turkiye,Turkey,TUR,Middle East & North Africa,country
+Türkiye,Turkey,TUR,Middle East & North Africa,country
+Republic of Turkey,Turkey,TUR,Middle East & North Africa,country
+Turkmenistan,Turkmenistan,TKM,Central Asia & Caucasus,country
+Uganda,Uganda,UGA,Sub-Saharan Africa,country
+Ukraine,Ukraine,UKR,Europe,country
+United Arab Emirates,United Arab Emirates,ARE,Middle East & North Africa,country
+United Kingdom,United Kingdom,GBR,Europe,country
+United Kingdom of Great Britain and Northern Ireland,United Kingdom,GBR,Europe,country
+Great Britain and Northern Ireland,United Kingdom,GBR,Europe,country
+Northern Ireland,United Kingdom,GBR,Europe,country
+Scotland,United Kingdom,GBR,Europe,country
+Uruguay,Uruguay,URY,Latin America & Caribbean,country
+Oriental Republic of Uruguay,Uruguay,URY,Latin America & Caribbean,country
+Uzbekistan,Uzbekistan,UZB,Central Asia & Caucasus,country
+Vatican City,Vatican City,VAT,Europe,country
+Holy See,Vatican City,VAT,Europe,country
+Vietnam,Vietnam,VNM,East Asia & Pacific,country
+Socialist Republic of Vietnam,Vietnam,VNM,East Asia & Pacific,country
+Yemen,Yemen,YEM,Middle East & North Africa,country
+Republic of Yemen,Yemen,YEM,Middle East & North Africa,country
+Zambia,Zambia,ZMB,Sub-Saharan Africa,country
+European Union,European Union,,Europe,international
+European Communities,European Union,,Europe,international
+European Commission,European Union,,Europe,international
+Unknown,,,,unknown
+Not specified,,,,unknown
+Jerusalem,,,,international
+France; Germany,France,FRA,Europe,country

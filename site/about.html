@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About the data | All Foreign Gifts Around Us</title>
+<meta name="description" content="Where the gift data comes from, how it was cleaned and what its limits are.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="about.html">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+  <div>
+    <a class="brand" href="index.html">All Foreign Gifts Around Us</a>
+    <nav aria-label="Main">
+      <a href="index.html">Overview</a>
+      <a href="explore.html">Explore</a>
+      <a href="givers.html">Givers</a>
+      <a href="recipients.html">Recipients</a>
+      <a href="types.html">Types of gift</a>
+      <a href="unusual.html">Unusual gifts</a>
+      <a href="about.html">About the data</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="prose">
+<h1>About the data</h1>
+<p class="lede">U.S. law requires federal employees to report gifts above “minimal value” from foreign governments. The State Department publishes the reports in the Federal Register as dense text. This project uses language models to turn them into data.</p>
+
+<h2>What to keep in mind</h2>
+<ul>
+  <li><b>These are reports, not all gifts.</b> Some administrations report more completely than others. A dip in a year, such as 2005–07 or 2020, can reflect missing reports or canceled travel.</li>
+  <li><b>Some givers are secret.</b> <span id="withheld">Hundreds of</span> entries withhold the donor’s identity, nearly always citing 5 U.S.C. 7342(f)(4), which protects intelligence sources. They appear as “Identity withheld.”</li>
+  <li><b>Values are estimates</b> made by the agencies, in the dollars of the time. Ranges use the low end. Unknown values are blank and left out of totals and medians.</li>
+  <li><b>Names were parsed by a language model</b> and may be wrong in places. Every record on this site shows the original printed text beside the parsed version.</li>
+  <li id="how-typed"><b>Types of gift are assigned automatically.</b></li>
+  <li id="duplicates"><b>Some gifts are printed in two notices.</b> They are counted once here.</li>
+</ul>
+
+<h2>How the data was standardized</h2>
+<ul>
+  <li><b>Countries</b> are merged under one name, so “People’s Republic of China” and “China” count together. Gifts from bodies such as the World Health Organization are listed as international organizations, even when their office is in a member country.</li>
+  <li><b>People</b> are merged across spellings. A gift to a couple counts for each of them. Notices from 2007 and 2008 name only “President” and “First Lady”; the dates identify them as George W. and Laura Bush.</li>
+  <li><b>Recipient’s office</b> is inferred from the printed title and is approximate. The notices’ own agency headings are not in the data yet.</li>
+  <li><b>What happened to it</b> groups about 650 printed phrases into a few outcomes. Pending transfers are filed under their destination.</li>
+</ul>
+<p>The lookup tables behind these choices are <a href="https://github.com/dwillis/all-foreign-gifts-around-us/tree/main/data/reference">plain CSV files</a>. Corrections are welcome.</p>
+
+<h2>Get the data</h2>
+<p>
+  <a href="data/gifts.csv" download>CSV</a> ·
+  <a href="data/gifts-full.json" download>JSON</a> ·
+  <a href="data/gifts.db" download>SQLite</a>
+</p>
+<p><a id="datasette" href="https://lite.datasette.io/">Query it with SQL in Datasette Lite</a>, which runs in your browser and takes a moment to load.</p>
+
+<h2>Main fields</h2>
+</div>
+<div class="scroll"><table>
+<thead><tr><th>Field</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>gift_description</code></td><td>Description of the gift, as printed.</td></tr>
+<tr><td><code>received</code>, <code>year</code></td><td>Date received (yyyy-mm-dd; sometimes only a month or year).</td></tr>
+<tr><td><code>estimated_value</code></td><td>Estimated value in dollars.</td></tr>
+<tr><td><code>name_and_title</code></td><td>Recipient, as printed. <code>recipient_name_std</code> is the merged name; two recipients are separated by a semicolon.</td></tr>
+<tr><td><code>recipient_group</code></td><td>Recipient’s office, inferred from the title.</td></tr>
+<tr><td><code>foreign_donor</code></td><td>Donor, as printed. <code>donor_name_std</code> is the merged name.</td></tr>
+<tr><td><code>donor_type</code></td><td>Country, international, withheld or unknown.</td></tr>
+<tr><td><code>donor_country_std</code>, <code>donor_iso3</code>, <code>donor_region</code></td><td>Merged country name, code and region.</td></tr>
+<tr><td><code>gift_type</code>, <code>other_types</code></td><td>Main type of gift, and the types of anything else in it. <code>classified_by</code> says whether rules or a language model decided.</td></tr>
+<tr><td><code>gift_kind</code></td><td>Tangible object or travel.</td></tr>
+<tr><td><code>disposition</code>, <code>disposition_category</code></td><td>What happened to the gift, as printed and grouped.</td></tr>
+<tr><td><code>duplicate_of</code></td><td>The <code>id</code> of the first listing, when a gift was printed twice.</td></tr>
+</tbody></table></div>
+</main>
+<footer>
+  Data from notices the State Department publishes in the <a href="https://www.federalregister.gov/">Federal Register</a>.
+  <a href="about.html">How it was made, and its limits</a> · <a href="https://github.com/dwillis/all-foreign-gifts-around-us">Source code</a>
+</footer>
+<script type="module" src="assets/about.js"></script>
+</body>
+</html>

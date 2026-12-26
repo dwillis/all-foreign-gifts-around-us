@@ -1,6 +1,6 @@
 {
   "title": "All Foreign Gifts Around Us",
-  "description": "Tangible gifts given to U.S. federal employees by foreign governments, extracted from Federal Register notices (calendar years 2005-2022).",
+  "description": "Gifts given to U.S. federal employees by foreign governments, extracted from Federal Register notices (received 2005-2024).",
   "license": "Public domain (U.S. Government work)",
   "license_url": "https://www.usa.gov/government-works",
   "source": "Federal Register: Office of Protocol, Gifts to Federal Employees From Foreign Government Sources",
@@ -9,9 +9,9 @@
     "gifts": {
       "tables": {
         "gifts": {
-          "description": "One row per reported gift. Source text is preserved in name_and_title and foreign_donor; recipient_name/title and donor_name/title/country are parsed out of those fields.",
+          "description": "One row per reported gift. Printed text is preserved in name_and_title and foreign_donor; the name, title and country columns are parsed from it; the _std and category columns are standardized with the lookup tables in data/reference/.",
           "sort_desc": "received",
-          "facets": ["donor_country", "disposition", "recipient_title"],
+          "facets": ["donor_country_std", "recipient_group", "gift_type", "year"],
           "columns": {
             "id": "Row identifier.",
             "name_and_title": "Recipient's full name and title as printed in the Federal Register notice.",
@@ -25,22 +25,46 @@
             "donor_name": "Donor name, honorifics removed. Blank when the recipient is an anonymous agency employee.",
             "donor_title": "Donor's official title.",
             "donor_country": "Donor's country.",
-            "circumstances": "Stated reason the gift was accepted rather than declined."
+            "circumstances": "Stated reason the gift was accepted rather than declined.",
+            "year": "Year received.",
+            "date_precision": "How much of the date is known: day, month, year or unknown.",
+            "administration": "President on the date received.",
+            "gift_kind": "tangible (an object) or travel.",
+            "donor_type": "country, international (an organization), withheld (identity not disclosed) or unknown.",
+            "donor_country_std": "Donor's country, merged across spellings.",
+            "donor_iso3": "ISO 3166-1 alpha-3 code of the donor's country.",
+            "donor_region": "Region of the donor's country.",
+            "donor_name_std": "Donor name, merged across spellings. Two donors are separated by '; '.",
+            "recipient_name_std": "Recipient name, merged across spellings. Two recipients are separated by '; '.",
+            "recipient_group": "Recipient's office, inferred from the title. Approximate.",
+            "disposition_category": "Disposition grouped into a few outcomes.",
+            "duplicate_of": "id of the first listing, when the same gift was printed in more than one notice.",
+            "gift_type": "Type of the main object.",
+            "other_types": "Types of any other objects in the gift, separated by '; '.",
+            "items": "Individual objects in the gift, separated by '; '.",
+            "materials": "Notable materials, separated by '; '. Blank for rows classified by rules.",
+            "unusual_score": "1 (standard) to 5 (surprising), scored by a language model. Blank for rows classified by rules.",
+            "unusual_reason": "Why the score is 3 or higher.",
+            "classified_by": "llm or rules."
           }
         }
       },
       "queries": {
         "most_valuable_gifts": {
-          "sql": "select recipient_name, recipient_title, donor_name, donor_country, gift_description, estimated_value, received from gifts where estimated_value is not null order by estimated_value desc limit 50",
+          "sql": "select recipient_name_std, recipient_title, donor_name_std, donor_country_std, gift_description, estimated_value, received from gifts where estimated_value is not null and duplicate_of is null order by estimated_value desc limit 50",
           "title": "Most valuable gifts"
         },
         "gifts_by_country": {
-          "sql": "select donor_country, count(*) as gift_count, sum(estimated_value) as total_value from gifts where donor_country is not null group by donor_country order by gift_count desc",
+          "sql": "select donor_country_std, count(*) as gift_count, sum(estimated_value) as total_value from gifts where donor_type = 'country' and duplicate_of is null group by donor_country_std order by gift_count desc",
           "title": "Gifts by donor country"
         },
         "gifts_by_year": {
-          "sql": "select strftime('%Y', received) as year, count(*) as gift_count, sum(estimated_value) as total_value from gifts where received is not null and received != '' group by year order by year desc",
+          "sql": "select year, count(*) as gift_count, sum(estimated_value) as total_value from gifts where year is not null and duplicate_of is null group by year order by year desc",
           "title": "Gifts by year"
+        },
+        "gifts_by_type": {
+          "sql": "select gift_type, count(*) as gift_count, sum(estimated_value) as total_value from gifts where duplicate_of is null group by gift_type order by gift_count desc",
+          "title": "Gifts by type"
         }
       }
     }

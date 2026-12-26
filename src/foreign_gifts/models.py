@@ -1,6 +1,10 @@
 """Pydantic schemas for gift records, shared across the extraction pipeline."""
 
+from typing import Literal
+
 from pydantic import BaseModel
+
+from foreign_gifts.pipeline.gift_types import GIFT_TYPES
 
 
 class GiftRecord(BaseModel):
@@ -26,3 +30,12 @@ class DonorDetails(BaseModel):
 class RecipientDetails(BaseModel):
     recipient_name: str
     recipient_title: str
+
+
+class GiftClassification(BaseModel):
+    gift_type: Literal[*GIFT_TYPES]
+    other_types: list[Literal[*GIFT_TYPES]]
+    items: list[str]
+    materials: list[str]
+    unusual_score: Literal[1, 2, 3, 4, 5]
+    unusual_reason: str

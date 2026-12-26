@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Types of gift | All Foreign Gifts Around Us</title>
+<meta name="description" content="Trends in the kinds of gifts foreign governments give.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="types.html">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+  <div>
+    <a class="brand" href="index.html">All Foreign Gifts Around Us</a>
+    <nav aria-label="Main">
+      <a href="index.html">Overview</a>
+      <a href="explore.html">Explore</a>
+      <a href="givers.html">Givers</a>
+      <a href="recipients.html">Recipients</a>
+      <a href="types.html">Types of gift</a>
+      <a href="unusual.html">Unusual gifts</a>
+      <a href="about.html">About the data</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<h1>What they give</h1>
+<p class="lede">Each gift is filed under its main object. Gifts that bundle several things count once here, but the Explore page finds every type they include.</p>
+<section class="loads">
+  <h2>Gifts per year, by type</h2>
+  <p class="note" style="margin:-0.4rem 0 1rem">Each chart is scaled to its own busiest year, so compare shapes, not heights.</p>
+  <div class="multiples" id="multiples"></div>
+</section>
+<section class="panel loads">
+  <h2>What the biggest givers favor</h2>
+  <p class="note" style="margin:-0.4rem 0 1rem">Share of each country’s gifts that fall in each type. The stronger the color, the larger the share.</p>
+  <div class="scroll" id="heat"></div>
+</section>
+<section class="panel loads">
+  <h2>What each type is worth</h2>
+  <p class="note" style="margin:-0.4rem 0 1rem">The dot is the median reported value. The bar covers the middle 80% of gifts.</p>
+  <div id="ranges" class="plot"></div>
+</section>
+</main>
+<footer>
+  Data from notices the State Department publishes in the <a href="https://www.federalregister.gov/">Federal Register</a>.
+  <a href="about.html">How it was made, and its limits</a> · <a href="https://github.com/dwillis/all-foreign-gifts-around-us">Source code</a>
+</footer>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/plot.min.js"></script>
+<script type="module" src="assets/types.js"></script>
+</body>
+</html>

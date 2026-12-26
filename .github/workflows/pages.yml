@@ -1,0 +1,45 @@
+name: Deploy site
+
+on:
+  push:
+    branches: [main]
+    paths: [site/**, data/**, src/foreign_gifts/pipeline/**, .github/workflows/pages.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # The site data needs only sqlite-utils, not the PDF and LLM packages.
+      - run: pip install sqlite-utils
+      - run: python -c "from foreign_gifts.pipeline.site_data import build_site_data; build_site_data()"
+        env:
+          PYTHONPATH: src
+      - name: Assemble the site
+        run: |
+          cp -r site _site
+          cp data/gifts.db data/gifts.csv _site/data/
+          cp data/gifts.json _site/data/gifts-full.json
+          # The site used to live at /site/.
+          mkdir _site/site
+          echo '<!doctype html><meta http-equiv="refresh" content="0; url=../"><a href="../">This page has moved.</a>' > _site/site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+      - id: deployment
+        uses: actions/deploy-pages@v4

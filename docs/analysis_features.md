@@ -94,58 +94,17 @@ report = analyzer.generate_report("data/analysis_report.txt")
 
 ---
 
-## 2. Gift Classification (`src/utils/classifier.py`)
+## 2. Gift Classification (`src/foreign_gifts/pipeline/gift_types.py`)
 
-The `GiftClassifier` uses keyword matching and pattern recognition to categorize gifts.
-
-### Supported Categories
-
-- **Jewelry & Accessories** - rings, necklaces, bracelets, earrings
-- **Art & Sculpture** - paintings, sculptures, prints
-- **Clothing & Textiles** - dresses, suits, robes, traditional garments
-- **Books & Publications** - books, albums, manuscripts
-- **Decorative Items** - vases, bowls, plates, frames
-- **Watches & Timepieces** - watches, clocks
-- **Medals & Coins** - medals, medallions, coins
-- **Weapons & Military** - swords, daggers
-- **Musical Instruments** - guitars, drums, flutes
-- **Sporting Goods** - balls, jerseys, equipment
-- **Food & Beverages** - wine, champagne, chocolates
-- **Rugs & Textiles** - rugs, carpets, tapestries
-- **Electronics** - tablets, phones, cameras
-- **Furniture** - chairs, tables, desks
-- **Religious Items** - bibles, rosaries, icons
-- **Diplomatic & Ceremonial** - flags, seals, emblems
-
-### Usage
+Every gift has a stored `gift_type`, plus `other_types` for bundles. `gifts pipeline classify` assigns them with an LLM; anything it hasn't covered is typed by rules. `GIFT_TYPES` lists the types.
 
 ```python
-from foreign_gifts.analysis.classifier import GiftClassifier
+from foreign_gifts.pipeline.gift_types import classify_by_rules
 
-classifier = GiftClassifier()
-
-# Classify a gift
-result = classifier.classify("Gold necklace with diamond pendant")
-
-# Returns:
-# - category: Category ID (e.g., "jewelry")
-# - category_name: Full name (e.g., "Jewelry & Accessories")
-# - subcategory: More specific classification
-# - confidence: 0.0 to 1.0
-# - matched_keywords: Keywords that triggered the match
-
-# Extract materials
-materials = classifier.extract_materials("Silver sword with gold scabbard")
-# Returns: ["silver", "gold"]
-
-# Categorize by value
-value_cat = classifier.get_value_category(7500.00)
-# Returns: "highly_valuable ($5,000-$10,000)"
-
-# Check if ceremonial
-is_ceremonial = classifier.is_ceremonial("Traditional ceremonial robe")
-# Returns: True
+classify_by_rules("Gold necklace with diamond pendant")["gift_type"]  # "Jewelry"
 ```
+
+`src/foreign_gifts/analysis/classifier.py` is an older keyword classifier with different categories. The commands and the site no longer use it.
 
 ---
 
@@ -389,16 +348,12 @@ analyzer = GiftsAnalyzer()
 # Get all gifts from the country
 gifts = analyzer.search_gifts(country="Saudi Arabia")
 
-# Classify them
-classifier = GiftClassifier()
-categories = [classifier.classify(g['gift_description']) for g in gifts]
-
 # Calculate statistics
 total_value = sum(g['estimated_value'] for g in gifts if g['estimated_value'])
 avg_value = total_value / len(gifts)
 
 # Identify patterns
-common_types = Counter(c['category'] for c in categories)
+common_types = Counter(g['gift_type'] for g in gifts)
 ```
 
 #### Comparing Time Periods

@@ -1,0 +1,13 @@
+pattern,category
+^(n/?a|unknown|pending|pending decision.*)?$,Not stated
+purchas|buy ?back|reimburse,Bought by recipient
+^(?!.*(archives|nara|gsa|general services|secretary of the senate|display|official use)).*(destr|dispos(ed|al)|discard)|^destroy|^(item(s)? )?destroyed,Destroyed
+\bdamaged in shipping|lost in shipping|^missing,Lost or damaged
+archives|\bnara\b|white house gifts? office|ovp gift,National Archives
+"secretary of (the )?senate|office of the clerk|clerk of the house|hart senate office building, room",Senate or House clerk
+^(?!.*(pending|turn-in|locker)).*(retain|official use|offical use|display|kept for),Kept for official use or display
+\bgsa\b|general servi?ces?|excess property|whs|gift (locker|office|program)|osd (vault|locker|value)|locker|jmd|drmo,General Services Administration
+retain|official use|display|museum|kept|headquarters|suite|building,Kept for official use or display
+treasur,Treasury
+secret service|usss|perishable,Handled under Secret Service policy
+.,Other

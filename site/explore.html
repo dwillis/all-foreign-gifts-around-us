@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore | All Foreign Gifts Around Us</title>
+<meta name="description" content="Search and filter every reported gift.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="explore.html">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+  <div>
+    <a class="brand" href="index.html">All Foreign Gifts Around Us</a>
+    <nav aria-label="Main">
+      <a href="index.html">Overview</a>
+      <a href="explore.html">Explore</a>
+      <a href="givers.html">Givers</a>
+      <a href="recipients.html">Recipients</a>
+      <a href="types.html">Types of gift</a>
+      <a href="unusual.html">Unusual gifts</a>
+      <a href="about.html">About the data</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<h1>Explore every gift</h1>
+<form class="panel filters loads" id="filters" style="margin-bottom:1.25rem">
+  <label class="wide">Search descriptions and names<input type="search" name="q" placeholder="Try falcon, Rolex or carpet" autocomplete="off"></label>
+  <label>Giver<select name="giver"></select></label>
+  <label>Giver’s region<select name="region"></select></label>
+  <label>Recipient<input name="recipient" list="recipient-names" placeholder="Any name" autocomplete="off"></label>
+  <datalist id="recipient-names"></datalist>
+  <label>Recipient’s office<select name="group"></select></label>
+  <label>Type of gift<select name="type"></select></label>
+  <label>Objects or travel<select name="kind"></select></label>
+  <label>What happened to it<select name="outcome"></select></label>
+  <fieldset><legend>Year received</legend><div><input type="number" name="from" aria-label="From year" placeholder="From"> – <input type="number" name="to" aria-label="To year" placeholder="To"></div></fieldset>
+  <fieldset><legend>Value in dollars</legend><div><input type="number" name="min" min="0" aria-label="Lowest value" placeholder="Low"> – <input type="number" name="max" min="0" aria-label="Highest value" placeholder="High"></div></fieldset>
+</form>
+<section class="panel loads">
+  <div class="toolbar">
+    <h2 id="result" aria-live="polite">Loading</h2>
+    <div><button class="quiet" id="clear" type="button">Clear filters</button><button class="quiet" id="download" type="button">Download these as CSV</button></div>
+  </div>
+  <div id="trend"></div>
+</section>
+<section class="panel loads">
+  <div class="scroll"><table class="gifts"><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="toolbar" style="margin:1rem 0 0"><span class="meta" id="position"></span><div><button class="quiet" id="previous" type="button">Previous</button><button class="quiet" id="next" type="button">Next</button></div></div>
+</section>
+</main>
+<footer>
+  Data from notices the State Department publishes in the <a href="https://www.federalregister.gov/">Federal Register</a>.
+  <a href="about.html">How it was made, and its limits</a> · <a href="https://github.com/dwillis/all-foreign-gifts-around-us">Source code</a>
+</footer>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/plot.min.js"></script>
+<script type="module" src="assets/explore.js"></script>
+</body>
+</html>
