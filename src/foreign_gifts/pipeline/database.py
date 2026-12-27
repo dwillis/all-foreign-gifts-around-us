@@ -6,13 +6,22 @@ from pathlib import Path
 
 import sqlite_utils
 
-FTS_COLUMNS = ["gift_description", "foreign_donor", "name_and_title", "recipient_name"]
+from foreign_gifts.pipeline.classify import (
+    CLASSIFICATION_COLUMNS,
+    DEFAULT_PATH as CLASSIFICATIONS_PATH,
+    add_classifications,
+    load_classifications,
+)
+from foreign_gifts.pipeline.standardize import STANDARD_COLUMNS, standardize_rows
+
+FTS_COLUMNS = ["gift_description", "foreign_donor", "name_and_title", "recipient_name", "gift_type", "items"]
 
 # A handful of notices include "gifts received in previous years" catch-up
 # entries reaching back decades; the dataset is scoped to 2005 onward.
 MIN_YEAR = "2005"
 
-SCHEMA = {
+# As printed or parsed by the LLM; the columns added on top are in SCHEMA.
+BASE_SCHEMA = {
     "id": int,
     "name_and_title": str,
     "gift_description": str,
@@ -27,6 +36,8 @@ SCHEMA = {
     "recipient_name": str,
     "recipient_title": str,
 }
+
+SCHEMA = {**BASE_SCHEMA, **STANDARD_COLUMNS, **CLASSIFICATION_COLUMNS}
 
 
 def _parse_value(raw) -> float | None:
@@ -64,6 +75,10 @@ def _keep_record(record: dict) -> bool:
 
 
 def _build_row(record: dict, idx: int) -> dict:
+    if "id" in record:
+        # Already built: input is a previous gifts.json, not the interim file.
+        return {column: record.get(column) for column in BASE_SCHEMA}
+
     disposition = record.get("disposition") or ["N/A"]
     if isinstance(disposition, list):
         disposition = next(
@@ -102,15 +117,26 @@ def build_database(
     db_path: str = "data/gifts.db",
     csv_path: str = "data/gifts.csv",
     json_path: str = "data/gifts.json",
+    classifications_path: str = CLASSIFICATIONS_PATH,
 ) -> str:
+    """Build the dataset. `input_path` can also be a previous gifts.json, to re-apply
+    the lookup tables and classifications without the interim extraction files."""
     records = [r for r in json.loads(Path(input_path).read_text()) if _keep_record(r)]
     rows = [_build_row(record, idx) for idx, record in enumerate(records, start=1)]
+    standardizer = standardize_rows(rows)
+    if standardizer.unmatched_countries:
+        print(f"Not in data/reference/countries.csv: {dict(standardizer.unmatched_countries)}")
+    add_classifications(rows, load_classifications(classifications_path))
 
     db = sqlite_utils.Database(db_path)
+    if "gifts" in db.table_names():
+        db["gifts"].disable_fts()
+        db["gifts"].drop()  # the columns may have changed since the last build
     table = db["gifts"]
-    table.create(SCHEMA, pk="id", if_not_exists=True)
-    table.insert_all(rows, pk="id", replace=True, truncate=True)
+    table.create(SCHEMA, pk="id")
+    table.insert_all(rows, pk="id")
     table.enable_fts(FTS_COLUMNS, create_triggers=True, replace=True)
+    db.vacuum()
 
     for out_path in (Path(csv_path).parent, Path(json_path).parent):
         out_path.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presidents | All Foreign Gifts Around Us</title>
+<meta name="description" content="Foreign gifts to each president and first family, compared per year in office.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="presidents.html">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+  <div>
+    <a class="brand" href="index.html">All Foreign Gifts Around Us</a>
+    <nav aria-label="Main">
+      <a href="index.html">Overview</a>
+      <a href="explore.html">Explore</a>
+      <a href="givers.html">Givers</a>
+      <a href="recipients.html">Recipients</a>
+      <a href="presidents.html">Presidents</a>
+      <a href="types.html">Types of gift</a>
+      <a href="unusual.html">Unusual gifts</a>
+      <a href="about.html">About the data</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<h1>Comparing presidents</h1>
+<p class="lede">Gifts foreign governments gave to each president and first family, per year in office. This counts what was reported, which is not always what was received.</p>
+<div class="toolbar loads">
+  <div class="switch" id="measures" role="group" aria-label="Measure" style="margin:0"></div>
+  <label class="check"><input type="checkbox" id="staff"> Include Ivanka Trump and Jared Kushner</label>
+</div>
+<section class="panel loads">
+  <h2>A typical year in office</h2>
+  <div id="compare" class="plot"></div>
+  <p class="note">Each dot is one fully reported year. The vertical bar marks the middle (median) year. Only gifts worth at least <span class="floor">a set amount</span> count.</p>
+  <details class="as-table"><summary>Show every measure as a table</summary><div class="scroll" id="table"></div></details>
+</section>
+<section class="loads">
+  <h2>Year by year</h2>
+  <p class="note" style="margin:-0.4rem 0 1rem">Years 1 to 8 in office, each starting Jan. 20. Striped years were not fully reported.</p>
+  <div class="multiples wide" id="years"></div>
+</section>
+<div class="loads" id="profiles"></div>
+<section class="prose">
+  <h2>How this works</h2>
+  <ul>
+    <li><b>One bar for everyone.</b> The legal reporting threshold rose from $335 to $480 between 2008 and 2023, mostly keeping up with inflation. This page counts only gifts worth at least <span class="floor">a set amount</span>, just above every one of those thresholds after inflation. A gift that counts for one president had to be reported under all of them.</li>
+    <li><b>Full years only.</b> Years missing from the data are left out, not counted as zero. George W. Bush has a single full year, so treat his figure as a glimpse.</li>
+    <li><b>Reports can be incomplete.</b> The State Department said it received no White House list for 2020. In 2023, Democrats on the House Oversight Committee <a href="https://oversightdemocrats.house.gov/news/press-releases/oversight-democrats-release-evidence-showing-trump-first-family-failed-to">reported</a> finding 117 gifts to the Trump family, worth about $291,000, that had not been disclosed. They are not included here.</li>
+    <li><b>More gifts does not mean more influence.</b> Presidents who travel more and host more leaders are given more.</li>
+    <li><b>Value swings on a few gifts.</b> A few six-figure gifts, several from Saudi Arabia, make up much of the Obama family’s total. The table shows how much of each total the five largest gifts account for.</li>
+    <li><b>Who counts as first family.</b> The president, spouse, children and grandchildren, and gifts addressed to the family. Ivanka Trump and Jared Kushner were also White House staff, so they are a separate choice. A shared gift counts once.<span id="undated"></span></li>
+  </ul>
+</section>
+</main>
+<footer>
+  Data from notices the State Department publishes in the <a href="https://www.federalregister.gov/">Federal Register</a>.
+  <a href="about.html">How it was made, and its limits</a> · <a href="https://github.com/dwillis/all-foreign-gifts-around-us">Source code</a>
+</footer>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/plot.min.js"></script>
+<script type="module" src="assets/presidents.js"></script>
+</body>
+</html>

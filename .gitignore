@@ -184,3 +184,7 @@ data/visualizations/
 
 # Local scratch script
 extract_data_claude.py
+
+# built by `gifts pipeline build-site`, here and in the Pages workflow
+site/data/
+_site/

@@ -118,11 +118,11 @@ def _checkpoint_line(kind: str, text: str, details: dict) -> str:
     return json.dumps({"kind": kind, "text": text, "details": details}) + "\n"
 
 
-def _extract_with_backoff(kind: str, text: str, model, stop: threading.Event) -> dict:
+def _extract_with_backoff(kind: str, text: str, model, stop: threading.Event, kinds: dict = KINDS) -> dict:
     """Extract details, waiting and retrying when the API says to slow down."""
     for attempt in range(MAX_ATTEMPTS):
         try:
-            return KINDS[kind][2](text, model)
+            return kinds[kind][2](text, model)
         except Exception as e:
             if getattr(e, "status_code", None) not in RATE_LIMIT_STATUSES or attempt == MAX_ATTEMPTS - 1:
                 raise
@@ -132,13 +132,14 @@ def _extract_with_backoff(kind: str, text: str, model, stop: threading.Event) ->
 
 
 def _run_calls(
-    pending: list[tuple[str, str]], results: dict, checkpoint: Path, model, workers: int
+    pending: list[tuple[str, str]], results: dict, checkpoint: Path, model, workers: int,
+    kinds: dict = KINDS, stage: str = "Enrich",
 ) -> None:
     """Extract every (kind, text) in `pending`, adding to `results` and `checkpoint`."""
     total = len(pending)
     failed = 0
     start = last_report = time.monotonic()
-    print(f"Enrich: {total} LLM call(s) to make, {workers} at a time", flush=True)
+    print(f"{stage}: {total} LLM call(s) to make, {workers} at a time", flush=True)
 
     stop = threading.Event()
     executor = ThreadPoolExecutor(max_workers=workers)
@@ -146,7 +147,7 @@ def _run_calls(
         with checkpoint.open("a") as f:
             f.write("\n")  # so a line cut off by a crash can't swallow the next one
             futures = {
-                executor.submit(_extract_with_backoff, kind, text, model, stop): (kind, text)
+                executor.submit(_extract_with_backoff, kind, text, model, stop, kinds): (kind, text)
                 for kind, text in pending
             }
             for done, future in enumerate(as_completed(futures), start=1):
@@ -182,7 +183,10 @@ def _custom_id(kind: str, text: str) -> str:
     return f"{kind}-{hashlib.sha256(text.encode()).hexdigest()[:40]}"
 
 
-def _run_batch(pending: list[tuple[str, str]], results: dict, checkpoint: Path, state: Path, model) -> None:
+def _run_batch(
+    pending: list[tuple[str, str]], results: dict, checkpoint: Path, state: Path, model,
+    specs: dict = BATCH_SPECS, stage: str = "Enrich",
+) -> None:
     """Like _run_calls, but through the Batches API."""
     llm_batch.require_claude(model)
     client = llm_batch.get_client(model)
@@ -192,15 +196,15 @@ def _run_batch(pending: list[tuple[str, str]], results: dict, checkpoint: Path, 
         reconnecting = state.exists()
         if reconnecting:
             batch_id = json.loads(state.read_text())["batch_id"]
-            print(f"Enrich: reconnecting to {batch_id}", flush=True)
+            print(f"{stage}: reconnecting to {batch_id}", flush=True)
         else:
             requests = [
-                llm_batch.build_request(model, custom_id, text, *BATCH_SPECS[kind])
+                llm_batch.build_request(model, custom_id, text, *specs[kind])
                 for custom_id, (kind, text) in todo.items()
             ]
             batch_id = client.messages.batches.create(requests=requests).id
             state.write_text(json.dumps({"batch_id": batch_id}))
-            print(f"Enrich: submitted {len(requests)} call(s) as {batch_id}", flush=True)
+            print(f"{stage}: submitted {len(requests)} call(s) as {batch_id}", flush=True)
 
         try:
             llm_batch.wait_for_batch(client, batch_id)

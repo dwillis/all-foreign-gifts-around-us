@@ -200,50 +200,13 @@ class GiftsAnalyzer:
 
     def get_gift_categories(self) -> Dict[str, int]:
         """
-        Categorize gifts by type based on description keywords.
+        Count gifts by type.
 
         Returns:
-            Dictionary with category counts
+            Dictionary with category counts, largest first
         """
-        categories = {
-            "jewelry": ["ring", "necklace", "bracelet", "earring", "brooch", "jewelry", "jewel"],
-            "art": ["painting", "sculpture", "artwork", "art", "portrait", "statue", "drawing"],
-            "clothing": ["dress", "suit", "robe", "gown", "jacket", "coat", "scarf", "tie"],
-            "books": ["book", "album", "manuscript", "publication"],
-            "decorative": ["vase", "bowl", "plate", "plaque", "frame", "box", "crystal"],
-            "watches": ["watch", "timepiece", "clock"],
-            "medals": ["medal", "medallion", "coin", "token"],
-            "weapons": ["sword", "dagger", "knife", "blade"],
-            "musical": ["instrument", "guitar", "drum", "flute"],
-            "sporting": ["ball", "jersey", "sporting", "sport"],
-            "food": ["wine", "champagne", "chocolate", "tea", "coffee", "liquor", "spirits"],
-            "textiles": ["rug", "carpet", "tapestry", "fabric", "textile", "blanket"],
-            "electronics": ["tablet", "phone", "computer", "electronic"],
-            "furniture": ["chair", "table", "desk", "furniture"],
-            "religious": ["bible", "quran", "religious", "rosary", "prayer"]
-        }
-
-        category_counts = defaultdict(int)
-        other_count = 0
-
-        for gift in self.gifts_table.rows:
-            description = gift["gift_description"].lower() if gift["gift_description"] else ""
-            categorized = False
-
-            for category, keywords in categories.items():
-                if any(keyword in description for keyword in keywords):
-                    category_counts[category] += 1
-                    categorized = True
-                    break
-
-            if not categorized:
-                other_count += 1
-
-        result = dict(category_counts)
-        result["other"] = other_count
-
-        # Sort by count
-        return dict(sorted(result.items(), key=lambda x: x[1], reverse=True))
+        query = "SELECT gift_type, COUNT(*) AS n FROM gifts GROUP BY gift_type ORDER BY n DESC"
+        return {row["gift_type"]: row["n"] for row in self.db.query(query)}
 
     def get_country_relationships(self, min_gifts: int = 5) -> Dict[str, List[str]]:
         """

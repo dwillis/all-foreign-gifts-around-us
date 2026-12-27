@@ -7,11 +7,20 @@
 
 ## Overview
 
-The Federal Register is the official journal of the United States government, which publishes various notices, rules, and regulatory information. Among these publications are reports detailing gifts received by U.S. government officials from foreign sources. Some presidential administrations are [better than others](https://oversightdemocrats.house.gov/news/press-releases/oversight-democrats-release-evidence-showing-trump-first-family-failed-to) about reporting these gifts. The current minimum value of reportable gifts is [$480](https://www.gsa.gov/policy-regulations/policy/personal-property-policy-overview/special-programs/foreign-gifts).
+The Federal Register is the official journal of the United States government, which publishes various notices, rules, and regulatory information. Among these publications are reports detailing gifts received by U.S. government officials from foreign sources. Some presidential administrations are [better than others](https://oversightdemocrats.house.gov/news/press-releases/oversight-democrats-release-evidence-showing-trump-first-family-failed-to) about reporting these gifts. Gifts must be reported above a ["minimal value"](https://www.gsa.gov/policy-regulations/policy/personal-property-policy-overview/special-programs/foreign-gifts) that is reset every three years; it was $480 for 2023 through 2025. `data/reference/thresholds.csv` lists the earlier amounts.
 
 This project uses [`llm`](https://llm.datasette.io/) to extract structured data from these unstructured Federal Register notices, via natural-pdf and any model `llm` supports — Claude (Anthropic) or a local model through Ollama. The result is a dataset you can query directly or browse online.
 
-**[Browse the data →](site/index.html)** (or open `site/index.html` locally)
+The [`site/`](site/) folder is a browsable version: filter by giver, recipient and type of gift, see trends over time, and find the unusual ones. To run it locally, build its data and serve the folder:
+
+```bash
+uv run gifts pipeline build-site
+```
+
+```bash
+uv run python -m http.server -d site
+```
+
 
 ## Quick Start
 
@@ -45,13 +54,14 @@ all-foreign-gifts-around-us/
 │   ├── cli.py                #   `gifts` command-line entry point
 │   ├── models.py             #   Pydantic schemas for gift records
 │   ├── llm_client.py         #   Resolves models through the `llm` library
-│   ├── pipeline/              #   fetch -> download -> extract -> combine -> enrich -> anonymize -> build-db
+│   ├── pipeline/              #   fetch -> download -> extract -> combine -> enrich -> anonymize -> classify -> build-db -> build-site
 │   └── analysis/               #   Statistics, classification, enrichment, visualization
 ├── data/
 │   ├── gifts.db, gifts.csv, gifts.json  # Committed dataset
+│   ├── reference/            # Hand-editable lookup tables: countries, people, offices, outcomes
 │   ├── raw/                  # Source PDFs (regenerated, gitignored)
 │   └── interim/              # Intermediate extraction JSON (regenerated, gitignored)
-├── site/                     # Static browse/filter site (Datasette Lite + GitHub Pages)
+├── site/                     # Static site: plain HTML and JavaScript, no build tools
 ├── docs/                     # Setup and workflow guides
 ├── notebooks/                # Jupyter notebook for interactive analysis
 └── tests/
@@ -67,7 +77,9 @@ Rebuilding the dataset from scratch runs through `uv run gifts pipeline <stage>`
 4. **`combine`** — Deduplicate records across documents and merge `disposition` values.
 5. **`enrich`** — Use an LLM to split `foreign_donor` and `name_and_title` into structured donor/recipient name, title, and country.
 6. **`anonymize`** — Blank donor details for anonymous "Agency Employee" recipients.
-7. **`build-db`** — Write `data/gifts.db` (with full-text search enabled), `data/gifts.csv`, and `data/gifts.json`.
+7. **`classify`** — Use an LLM to assign each description a gift type and score how unusual it is. Optional: descriptions without a result are typed by keyword rules.
+8. **`build-db`** — Standardize names, countries, offices and outcomes with the tables in `data/reference/`, then write `data/gifts.db` (with full-text search enabled), `data/gifts.csv`, and `data/gifts.json`.
+9. **`build-site`** — Write the JSON files the site loads.
 
 Or run the whole thing at once:
 
@@ -97,14 +109,28 @@ The Federal Register publishes new gift notices periodically, often with a one- 
 
 ```bash
 uv run gifts pipeline all
-git add data/gifts.db data/gifts.csv data/gifts.json
+git add data/gifts.db data/gifts.csv data/gifts.json data/classifications.json
 git commit -m "Update dataset through <calendar year>"
 git push
 ```
 
-This is cheap to re-run: `fetch`/`download`/`extract` only touch notices and PDFs you don't already have (`extract` skips a PDF if its output JSON already exists), and `enrich` only sends *new* records to the LLM — it skips anything that already has `donor_name`/`recipient_name` filled in from a previous run. `combine` and `build-db` are pure local steps and always rebuild from everything on disk, so the output stays complete and deduplicated even though the LLM calls are incremental.
+This is cheap to re-run: `fetch`/`download`/`extract` only touch notices and PDFs you don't already have (`extract` skips a PDF if its output JSON already exists), `enrich` only sends *new* records to the LLM — it skips anything that already has `donor_name`/`recipient_name` filled in from a previous run — and `classify` only sends new descriptions. `combine` and `build-db` are pure local steps and always rebuild from everything on disk, so the output stays complete and deduplicated even though the LLM calls are incremental.
 
-Because [`site/index.html`](site/index.html) and [`site/metadata.json`](site/metadata.json) point Datasette Lite straight at the committed `data/gifts.db` on GitHub Pages, pushing the rebuilt file *is* the site update — there's no separate deploy step. The only manual follow-up is refreshing the gift-count/year-range numbers in `site/index.html`'s stat boxes and `site/metadata.json`'s description, which are display-only text, not read from the database.
+### Fixing a name, country or category
+
+The standard columns come from CSV files in `data/reference/`. Edit one, then rebuild from the committed data; no extraction or LLM calls are needed:
+
+```bash
+uv run gifts pipeline build-db --input data/gifts.json
+```
+
+`uv run gifts pipeline standardize` reports how well the tables cover the data, including any country they don't recognize. `unusual_picks.csv` is the hand-picked part of the Unusual gifts page.
+
+The Presidents page has its own tables. `administrations.csv` says which years in office are fully reported, so update `full_years` as new notices arrive. `first_families.csv` lists who counts as family, and `cpi.csv` needs a row for each new year.
+
+### Publishing the site
+
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) builds the site's data and deploys it whenever a change to the data or site reaches `main`. This needs one setting, once: **Settings → Pages → Source → GitHub Actions**.
 
 ## Data Schema
 
@@ -119,6 +145,19 @@ Because [`site/index.html`](site/index.html) and [`site/metadata.json`](site/met
 | `foreign_donor` | Donor's full name, title, and country, as printed |
 | `donor_name` / `donor_title` / `donor_country` | Donor name, title, and country |
 | `circumstances` | Stated reason the gift was accepted |
+| `year` / `date_precision` / `administration` | Year received, how exact the date is, and the president at the time |
+| `term_year` / `first_family` | Year in office, and whether the gift went to the first family (`core`, or `staff` for relatives on the White House staff) |
+| `value_2024` | Estimated value in 2024 dollars |
+| `donor_type` | `country`, `international`, `withheld` or `unknown` |
+| `donor_country_std` / `donor_iso3` / `donor_region` | Merged country name, code and region |
+| `donor_name_std` / `recipient_name_std` | Names merged across spellings; joint givers or recipients are separated by `; ` |
+| `recipient_group` | Recipient's office, inferred from the title |
+| `gift_type` / `other_types` / `gift_kind` | Main type, other types in the same gift, and `tangible` or `travel` |
+| `items` / `materials` | Individual objects and notable materials |
+| `unusual_score` / `unusual_reason` | LLM's 1–5 score and why; blank until `classify` has run |
+| `classified_by` | `llm` or `rules` |
+| `disposition_category` | Disposition grouped into a few outcomes |
+| `duplicate_of` | `id` of the first listing, when a gift was printed twice |
 
 ## Analysis Features
 
@@ -139,14 +178,13 @@ Programmatically:
 
 ```python
 from foreign_gifts.analysis.analyzer import GiftsAnalyzer
-from foreign_gifts.analysis.classifier import GiftClassifier
+from foreign_gifts.pipeline.gift_types import classify_by_rules
 
 analyzer = GiftsAnalyzer()  # defaults to data/gifts.db
 stats = analyzer.get_summary_statistics()
 top_countries = analyzer.get_top_donor_countries(limit=20)
 
-classifier = GiftClassifier()
-result = classifier.classify("Gold necklace with diamonds")
+result = classify_by_rules("Gold necklace with diamonds")
 ```
 
 An interactive walkthrough of all of this lives in [`notebooks/gift_analysis.ipynb`](notebooks/gift_analysis.ipynb) (`uv run --group dev jupyter notebook notebooks/gift_analysis.ipynb`). See [docs/analysis_features.md](docs/analysis_features.md) for the full reference.
