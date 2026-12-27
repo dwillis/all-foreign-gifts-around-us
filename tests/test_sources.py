@@ -95,3 +95,61 @@ def test_snapshot_includes_early_annual_reports_and_correction():
     ]
     assert gift["donor_country"] == "Saudi Arabia"
     assert any(s["source_document"] == "E9-969" for s in gift["additional_sources"])
+
+
+def test_rebuild_compares_coverage_and_preserves_ids_for_repeated_rows(tmp_path):
+    path = tmp_path / "enriched.json"
+    db, csv_path, snapshot = (tmp_path / f"gifts.{ext}" for ext in ("db", "csv", "json"))
+    gift = {**RECORD, "source_document": "A", "source_page": 2}
+    old = {**gift, "source_document": "C", "received": "2019"}
+    path.write_text(json.dumps([old, gift, gift]))
+    build_database(str(path), str(db), str(csv_path), str(snapshot))
+    possible = {**gift, "source_document": "B", "foreign_donor": "Somebody else"}
+    path.write_text(json.dumps([possible, gift, gift]))
+    build_database(str(path), str(db), str(csv_path), str(snapshot))
+    report = json.loads((tmp_path / "enriched.quality.json").read_text())
+    assert report["removed_years"] == ["2019"] and report["removed_documents"] == ["C"]
+    assert report["possible_duplicate_ids"] == [[2, 4], [3, 4]]
+    assert report["current"]["value_usd"] == 1500
+    assert report["previous"]["by_year"] == {"2019": 1, "2020": 2}
+    assert [r["id"] for r in json.loads(snapshot.read_text())] == [2, 3, 4]
+
+
+def test_published_gifts_apply_prose_and_table_corrections():
+    from pathlib import Path
+
+    rows = json.loads((Path(__file__).resolve().parents[1] / "data/gifts.json").read_text())
+    assert not any(r["source_document"] in {"E9-969", "2011-6457", "2024-09344"} for r in rows)
+    [crown] = [r for r in rows if "Churima-Ching" in r["gift_description"]]
+    assert crown["donor_country"] == "Republic of Korea"
+    assert crown["additional_sources"][0]["source_document"] == "2011-6457"
+    original = [r for r in rows if r["source_document"] == "2024-03129"]
+    corrected = [(r, s["source_page"]) for r in original for s in r["additional_sources"]
+                 if s["source_document"] == "2024-09344"]
+    assert len(corrected) == 50
+    assert sum(r["estimated_value"] for r, _ in corrected) == 150565
+    assert sorted(r["estimated_value"] for r, page in corrected if page == 6) == [
+        555, 594, 605, 700, 780, 926, 1625, 3180,
+    ]
+    assert not any(r["estimated_value"] == 34860 for r in original)
+    assert {r["estimated_value"] for r, _ in corrected if r["donor_country"] == "Saudi Arabia"} == {31655, 1950}
+    [pin] = [r for r, _ in corrected if "18k Gold Pin" in r["gift_description"]]
+    assert pin["recipient_name"] == "Joseph R. Biden Jr."
+    assert sum("Royal Selangor" in r["gift_description"] for r in original) == 1
+
+
+def test_published_repeated_rows_and_cross_notice_reprints():
+    from pathlib import Path
+
+    rows = json.loads((Path(__file__).resolve().parents[1] / "data/gifts.json").read_text())
+    lodging = [r for r in rows if r["source_document"] == "2026-01805" and r["source_page"] == 10
+               and r["estimated_value"] == 495 and "Lodging" in r["gift_description"]]
+    assert len(lodging) == 2
+    watches = [r for r in rows if "Rolex Oyster" in r["gift_description"] and r["estimated_value"] == 9000
+               and r["source_document"] in {"2016-24481", "2018-00365"}]
+    assert len(watches) == 2  # The other watch went to Zachary Sobeck.
+    [watch] = [r for r in watches if "Polhemus" in r["name_and_title"]]
+    assert watch["additional_sources"][0]["source_document"] == "2018-00365"
+    [cufflinks] = [r for r in rows if "Burns" in r["name_and_title"]
+                   and r["gift_description"] == "Cufflinks with Gold Stripes"]
+    assert cufflinks["additional_sources"][0]["source_document"] == "2024-03129"

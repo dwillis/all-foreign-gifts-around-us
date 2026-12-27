@@ -64,7 +64,7 @@ Rebuilding the dataset from scratch runs through `uv run gifts pipeline <stage>`
 1. **`fetch`** — Fetch every page of matching notices from the Federal Register API.
 2. **`download`** — Download the PDFs.
 3. **`extract`** — Read each PDF with [natural-pdf](https://github.com/jsoma/natural-pdf), strip headers, apply OCR to scanned pages and extract gift records per page. The pipeline adds the source document, PDF URL and page number.
-4. **`combine`** — Deduplicate records across documents and merge `disposition` values.
+4. **`combine`** — Apply reviewed corrections, match repeated reports across documents and retain all citations.
 5. **`enrich`** — Use an LLM to split `foreign_donor` and `name_and_title` into structured donor/recipient name, title, and country.
 6. **`anonymize`** — Blank donor details for anonymous "Agency Employee" recipients.
 7. **`build-db`** — Write `data/gifts.db` (with full-text search enabled), `data/gifts.csv`, and `data/gifts.json`.
@@ -124,9 +124,17 @@ Because [`site/index.html`](site/index.html) and [`site/metadata.json`](site/met
 | `source_document` | Federal Register document number |
 | `source_url` | Original PDF URL from the Federal Register manifest |
 | `source_page` | Page of the PDF, starting at 1. This can differ from the printed Federal Register page number. |
-| `additional_sources` | Other document and page references for a merged record. A list in JSON, encoded as JSON text in SQLite and CSV. |
+| `additional_sources` | Other document and page references, including official corrections. A list in JSON, encoded as JSON text in SQLite and CSV. |
 
 Open `source_url` with `#page=<source_page>` appended to jump to the page in a compatible PDF viewer. For the 2005–2007 annual reports, the page references come from PDF table rows. Other historical references were matched to local PDF text and extraction order. New extractions capture page numbers directly.
+
+### Repeated reports and corrections
+
+Each row in a single notice is preserved, including identical gifts to unnamed employees. Across notices the pipeline matches repeated gifts one for one using the recipient, donor, description, full date and amount. The [workflow guide](docs/workflow.md#4-combine-and-deduplicate) explains how to review uncertain matches and register corrections.
+
+The [review of 20 possible duplicates](docs/duplicate-review.md) links both PDF pages for each comparison and explains the seven additional merges. Six pairs appeared distinct and seven were inconclusive. All thirteen remain separate.
+
+The [correction rules](src/foreign_gifts/pipeline/corrections.json) apply the two donor corrections for 2007 and 2009 and the 50 entries in the [2022 correction notice](https://www.govinfo.gov/content/pkg/FR-2024-05-01/pdf/2024-09344.pdf). Corrected fields supersede the original values. Each affected record cites the original page and the correction page. One Saudi gift bundle was split into two gifts with different donors.
 
 ### Historical coverage
 

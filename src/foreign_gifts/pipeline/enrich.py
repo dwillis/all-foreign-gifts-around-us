@@ -27,6 +27,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import click
+from pydantic import ValidationError
 
 from foreign_gifts import llm_batch
 from foreign_gifts.llm_client import get_model
@@ -41,8 +42,8 @@ RECIPIENT_SYSTEM_PROMPT = (
     "provided name_and_title string."
 )
 
-# Fields that identify the same underlying gift across pipeline runs
-# (everything combine.py dedupes on except `disposition`, which can grow).
+# Reuse enrichment only for unchanged raw inputs. Dispositions and citations
+# can change without affecting the name and title prompts.
 IDENTITY_FIELDS = [
     "name_and_title",
     "gift_description",
@@ -80,12 +81,12 @@ def _load_previous(output_path: str) -> dict[tuple, dict]:
 
 def extract_donor_details(foreign_donor: str, model) -> dict:
     response = model.prompt(foreign_donor, system=DONOR_SYSTEM_PROMPT, schema=DonorDetails)
-    return json.loads(response.text())
+    return DonorDetails.model_validate_json(response.text()).model_dump()
 
 
 def extract_recipient_details(name_and_title: str, model) -> dict:
     response = model.prompt(name_and_title, system=RECIPIENT_SYSTEM_PROMPT, schema=RecipientDetails)
-    return json.loads(response.text())
+    return RecipientDetails.model_validate_json(response.text()).model_dump()
 
 
 # kind -> (source field, fields to fill in, extraction function)
@@ -108,9 +109,12 @@ def _load_checkpoint(path: Path) -> dict[tuple[str, str], dict]:
     for line in path.read_text().splitlines():
         try:
             entry = json.loads(line)
-        except json.JSONDecodeError:
-            continue  # blank, or cut off when a previous run was killed
-        results[(entry["kind"], entry["text"])] = entry["details"]
+            kind, text = entry["kind"], entry["text"]
+            details = BATCH_SPECS[kind][1].model_validate(entry["details"])
+            if isinstance(text, str):
+                results[(kind, text)] = details.model_dump()
+        except (ValueError, KeyError, TypeError):
+            continue  # Truncated or invalid results must be requested again.
     return results
 
 
@@ -216,6 +220,11 @@ def _run_batch(pending: list[tuple[str, str]], results: dict, checkpoint: Path, 
                 key = todo.pop(custom_id, None)
                 if key is None:
                     continue  # already collected, or no longer in the input
+                if not error:
+                    try:
+                        details = BATCH_SPECS[key[0]][1].model_validate(details).model_dump()
+                    except ValidationError:
+                        error = f"invalid {key[0]} response"
                 if error:
                     errors[error] += 1
                 else:

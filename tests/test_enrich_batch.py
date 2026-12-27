@@ -150,3 +150,21 @@ def test_incomplete_responses_count_as_failures(stop_reason):
     details, error = llm_batch.parse_result(NS(type="succeeded", message=message))
     assert details is None
     assert stop_reason in error
+
+
+def test_invalid_successful_batch_item_is_retried(batches, paths, monkeypatch):
+    source, out, _ = paths
+    source.write_text(json.dumps(_records(0)))
+    original = llm_batch.iter_results
+
+    def malformed(client, batch_id):
+        for key, details, error in original(client, batch_id):
+            yield key, [] if key.startswith("recipient-") else details, error
+
+    with monkeypatch.context() as patch:
+        patch.setattr(llm_batch, "iter_results", malformed)
+        enrich(str(source), str(out), batch=True)
+    assert json.loads(out.read_text())[0]["recipient_name"] == ""
+    enrich(str(source), str(out), batch=True)
+    assert _sent(batches.created[1]) == {"Recipient 0"}
+    assert json.loads(out.read_text())[0]["recipient_name"] == "Recipient 0"

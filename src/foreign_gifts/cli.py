@@ -281,11 +281,12 @@ def pipeline_extract(pdf_path, metadata, output_dir, model, overwrite):
 @pipeline.command("combine")
 @click.option("--input-dir", default="data/interim/extracted", show_default=True)
 @click.option("--output", default="data/interim/combined.json", show_default=True)
-def pipeline_combine(input_dir, output):
+@click.option("--metadata", default="data/raw/federal_register.json", show_default=True)
+def pipeline_combine(input_dir, output, metadata):
     """Deduplicate and merge per-document extraction files."""
     from foreign_gifts.pipeline.combine import combine
 
-    path = combine(input_dir, output)
+    path = combine(input_dir, output, metadata)
     click.echo(f"Combined data written to {path}")
 
 

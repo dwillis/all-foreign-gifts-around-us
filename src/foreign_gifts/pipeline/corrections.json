@@ -1,0 +1,595 @@
+{
+  "E9-969": {
+    "target": "E8-29759",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2009-01-21/pdf/E9-969.pdf",
+    "amendments": [
+      {
+        "original_page": 26,
+        "description_contains": "Emerald and diamond jewelry",
+        "correction_page": 1,
+        "replace": [
+          {
+            "foreign_donor": "The Custodian of the Two Holy Mosques King Abdullah Bin Abdul Aziz Al Saud, King of the Kingdom of Saudi Arabia."
+          }
+        ]
+      }
+    ]
+  },
+  "2011-6457": {
+    "target": "2011-794",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2011-03-18/pdf/2011-6457.pdf",
+    "amendments": [
+      {
+        "original_page": 28,
+        "description_contains": "Churima-Ching",
+        "correction_page": 1,
+        "replace": [
+          {
+            "foreign_donor": "President Kang-Kook Lee, Constitutional Court of Korea, Republic of Korea"
+          }
+        ]
+      }
+    ]
+  },
+  "2024-09344": {
+    "target": "2024-03129",
+    "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2024-05-01/pdf/2024-09344.pdf",
+    "amendments": [
+      {
+        "original_page": 2,
+        "description_contains": "Parika Stelling",
+        "correction_page": 2,
+        "replace": [
+          {
+            "estimated_value": "650.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 2,
+        "description_contains": "Werregue",
+        "correction_page": 2,
+        "replace": [
+          {
+            "estimated_value": "600.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 2,
+        "description_contains": "Nekhbet",
+        "correction_page": 2,
+        "replace": [
+          {
+            "estimated_value": "1530.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 2,
+        "description_contains": "Gold-plated Basket",
+        "correction_page": 2,
+        "replace": [
+          {
+            "estimated_value": "490.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 2,
+        "description_contains": "Sterling Silver Plate",
+        "correction_page": 2,
+        "replace": [
+          {
+            "estimated_value": "420.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 2,
+        "description_contains": "Navy Blue Silk",
+        "correction_page": 2,
+        "replace": [
+          {
+            "estimated_value": "420.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 2,
+        "description_contains": "Pampaloni",
+        "correction_page": 2,
+        "replace": [
+          {
+            "estimated_value": "9585.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 2,
+        "description_contains": "Iittala",
+        "correction_page": 2,
+        "replace": [
+          {
+            "estimated_value": "425.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 2,
+        "description_contains": "QATAR 2022",
+        "correction_page": 2,
+        "replace": [
+          {
+            "estimated_value": "430.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 2,
+        "description_contains": "Paper Scissor",
+        "correction_page": 2,
+        "replace": [
+          {
+            "estimated_value": "450.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 2,
+        "description_contains": "Evening in Aranguez",
+        "correction_page": 2,
+        "replace": [
+          {
+            "estimated_value": "1300.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 2,
+        "description_contains": "Green Stone Sculpture",
+        "correction_page": 3,
+        "replace": [
+          {
+            "estimated_value": "450.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 3,
+        "description_contains": "Oscar Soteno",
+        "correction_page": 3,
+        "replace": [
+          {
+            "estimated_value": "700.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 3,
+        "description_contains": "Framed Artwork",
+        "correction_page": 3,
+        "replace": [
+          {
+            "estimated_value": "2180.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 3,
+        "description_contains": "Seoan",
+        "correction_page": 3,
+        "replace": [
+          {
+            "estimated_value": "3200.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 3,
+        "description_contains": "Royal Selangor",
+        "correction_page": 3,
+        "replace": [
+          {
+            "estimated_value": "8700.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 3,
+        "description_contains": "Virgin Mary",
+        "correction_page": 3,
+        "replace": [
+          {
+            "estimated_value": "560.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 3,
+        "description_contains": "Abalone Shell",
+        "correction_page": 3,
+        "replace": [
+          {
+            "gift_description": "Watercolor Painting and Cufflinks",
+            "estimated_value": "450.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 3,
+        "description_contains": "Māori Battle Axe",
+        "correction_page": 3,
+        "replace": [
+          {
+            "estimated_value": "2870.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 3,
+        "description_contains": "Crystal Tumblers",
+        "correction_page": 3,
+        "replace": [
+          {
+            "estimated_value": "440.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 3,
+        "description_contains": "State of Palestine",
+        "correction_page": 3,
+        "replace": [
+          {
+            "estimated_value": "2740.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 3,
+        "description_contains": "Olive Wood Nativity",
+        "correction_page": 3,
+        "replace": [
+          {
+            "estimated_value": "9760.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 4,
+        "description_contains": "AlUla",
+        "correction_page": 4,
+        "replace": [
+          {
+            "gift_description": "2 Volume Book Set, 3 ‘‘AlUla’’ Books by Assouline, Wooden Box with Olive Oil and Coffee",
+            "foreign_donor": "His Royal Highness, Salman bin Abdulaziz Al Saud, Custodian of the Two Holy Mosques King of the Kingdom of Saudi Arabia",
+            "received": "2022-07-15",
+            "estimated_value": "31655.00",
+            "disposition": "Book Set, Books and Wooden Box Transferred to NARA. Perishable items disposed of pursuant to USSS policies"
+          },
+          {
+            "gift_description": "Cotton Washcloths, Two Glass Serving Trays, 12 Rogaska of Slovenia Crystal Containers, Clear Glass Jar, Rogaska of Slovenia Tray and Serving Tray, Incense Burner, 7 Rogaska Bowls",
+            "estimated_value": "1950.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 3,
+        "description_contains": "Wool Ground Mat",
+        "correction_page": 4,
+        "replace": [
+          {
+            "gift_description": "Wool Ground Mat, Kuwaiti Drinking and Clothing Set, and Medallion",
+            "estimated_value": "19850.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 4,
+        "description_contains": "Wood Bowl",
+        "correction_page": 4,
+        "replace": [
+          {
+            "estimated_value": "790.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 4,
+        "description_contains": "Yellow Gold Brooch",
+        "correction_page": 4,
+        "replace": [
+          {
+            "estimated_value": "736.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 4,
+        "description_contains": "Coffee Table Books",
+        "correction_page": 4,
+        "replace": [
+          {
+            "estimated_value": "997.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 4,
+        "description_contains": "South Sea Cufflinks",
+        "correction_page": 4,
+        "replace": [
+          {
+            "estimated_value": "3700.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 5,
+        "description_contains": "18k Gold Pin",
+        "correction_page": 4,
+        "replace": [
+          {
+            "name_and_title": "The Honorable Joseph R. Biden Jr., President of the United States",
+            "estimated_value": "670.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 4,
+        "description_contains": "Metal Ankh",
+        "correction_page": 4,
+        "replace": [
+          {
+            "foreign_donor": "His Excellency Abdel Fattah Al-Sisi, President of the Arab Republic of Egypt",
+            "estimated_value": "2430.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 4,
+        "description_contains": "ASEAN 2022 Watch",
+        "correction_page": 4,
+        "replace": [
+          {
+            "estimated_value": "1790.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 4,
+        "description_contains": "Blue Batik",
+        "correction_page": 5,
+        "replace": [
+          {
+            "received": "2022-11-12",
+            "estimated_value": "14244.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 4,
+        "description_contains": "Blue Shirt",
+        "correction_page": 5,
+        "replace": [
+          {
+            "estimated_value": "710.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 4,
+        "description_contains": "Traditional Dagger",
+        "correction_page": 5,
+        "replace": [
+          {
+            "estimated_value": "3200.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 5,
+        "description_contains": "Orange Patterns",
+        "correction_page": 5,
+        "replace": [
+          {
+            "estimated_value": "2400.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 5,
+        "description_contains": "Christofle Silver Bowl",
+        "correction_page": 5,
+        "replace": [
+          {
+            "estimated_value": "3169.00",
+            "disposition": "Watch Purchased, Bowl and Book transferred to NARA, Perishable items retained for Official Use and/or disposed of pursuant to USSS policies"
+          }
+        ]
+      },
+      {
+        "original_page": 5,
+        "description_contains": "Panama Style Hat",
+        "correction_page": 5,
+        "replace": [
+          {
+            "estimated_value": "792.00",
+            "disposition": "Transferred to NARA",
+            "received": "2022"
+          }
+        ]
+      },
+      {
+        "original_page": 5,
+        "description_contains": "Cityscape",
+        "correction_page": 5,
+        "replace": [
+          {
+            "estimated_value": "900.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 5,
+        "description_contains": "Rose Quartz Hummingbirds",
+        "correction_page": 5,
+        "replace": [
+          {
+            "estimated_value": "890.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 5,
+        "description_contains": "Table Linens",
+        "correction_page": 5,
+        "replace": [
+          {
+            "gift_description": "Table Linens with 4 Napkins, Gold Brooch",
+            "estimated_value": "530.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 5,
+        "description_contains": "Taytta",
+        "correction_page": 5,
+        "replace": [
+          {
+            "estimated_value": "1847.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 5,
+        "description_contains": "Black Shawl",
+        "correction_page": 6,
+        "replace": [
+          {
+            "estimated_value": "594.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 5,
+        "description_contains": "South Sea Pearl Earrings",
+        "correction_page": 6,
+        "replace": [
+          {
+            "estimated_value": "3180.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 5,
+        "description_contains": "Heden Clutch",
+        "correction_page": 6,
+        "replace": [
+          {
+            "estimated_value": "780.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 5,
+        "description_contains": "White Marble Dish",
+        "correction_page": 6,
+        "replace": [
+          {
+            "estimated_value": "555.00",
+            "disposition": "Transferred to NARA"
+          }
+        ]
+      },
+      {
+        "original_page": 5,
+        "description_contains": "Gold Pin with Pearl",
+        "correction_page": 6,
+        "replace": [
+          {
+            "estimated_value": "605.00",
+            "disposition": "Transferred to NARA (scarf set), Retained for personal use (pin)."
+          }
+        ]
+      },
+      {
+        "original_page": 6,
+        "description_contains": "Herend",
+        "correction_page": 6,
+        "replace": [
+          {
+            "estimated_value": "700.00",
+            "disposition": "Pending transfer to GSA"
+          }
+        ]
+      },
+      {
+        "original_page": 6,
+        "description_contains": "Silver Filigree Box",
+        "correction_page": 6,
+        "replace": [
+          {
+            "estimated_value": "1625.00",
+            "disposition": "Pending transfer to GSA"
+          }
+        ]
+      },
+      {
+        "original_page": 6,
+        "description_contains": "Light Will Win",
+        "correction_page": 6,
+        "replace": [
+          {
+            "estimated_value": "926.00",
+            "disposition": "Pending transfer to GSA",
+            "gift_description": "Painting Titled ‘‘The Light Will Win’’, and Traditional Ukrainian Shirt"
+          }
+        ]
+      }
+    ]
+  }
+}

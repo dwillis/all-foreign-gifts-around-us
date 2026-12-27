@@ -18,6 +18,7 @@ from natural_pdf import PDF
 
 from foreign_gifts.llm_client import get_model
 from foreign_gifts.models import GiftRecordList
+from foreign_gifts.pipeline.corrections import CORRECTIONS, check_notices
 from foreign_gifts.pipeline.pdfs import DEFAULT_METADATA, pdf_sources
 
 SYSTEM_PROMPT = (
@@ -190,11 +191,15 @@ def extract_directory_or_file(
     else:
         raise FileNotFoundError(f"{pdf_path} is not a file or directory")
 
+    check_notices(metadata_path, {sources.get(pdf.name, {}).get("source_document", pdf.stem) for pdf in pdfs})
     total = 0
     model = None
     for pdf in pdfs:
         out = output_dir / f"{pdf.stem}.json"
         source = sources.get(pdf.name, {"source_document": pdf.stem, "source_url": None})
+        if source["source_document"] in CORRECTIONS:
+            print(f"Skipping {pdf.name} (reviewed correction applied during combine)")
+            continue
         if overwrite:
             out.with_suffix(".json.partial").unlink(missing_ok=True)
         elif _complete(out, source):

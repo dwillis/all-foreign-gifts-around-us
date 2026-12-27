@@ -2,10 +2,13 @@
 
 import csv
 import json
+from collections import defaultdict, deque
 from pathlib import Path
 
 import click
 import sqlite_utils
+
+from foreign_gifts.pipeline.quality import compare
 
 FTS_COLUMNS = ["gift_description", "foreign_donor", "name_and_title", "recipient_name"]
 
@@ -72,8 +75,8 @@ def _build_row(record: dict, idx: int) -> dict:
     disposition = record.get("disposition") or ["N/A"]
     if isinstance(disposition, list):
         disposition = next(
-            (d for d in disposition if d == "Transferred to NARA"),
-            disposition[0] if disposition else "N/A",
+            (d for d in disposition if d.strip().casefold().startswith("transferred to ")),
+            next((d for d in disposition if d), disposition[0]),
         )
 
     donor_name = record.get("donor_name") or ""
@@ -106,6 +109,26 @@ def _build_row(record: dict, idx: int) -> dict:
     }
 
 
+def _reuse_ids(previous: list[dict], rows: list[dict]) -> None:
+    """Avoid renumbering unrelated gifts when a correction adds or removes rows."""
+    def identity(row):
+        return (row["source_document"], row["source_page"], row["name_and_title"],
+                row["gift_description"], row["received"], row["foreign_donor"], row["estimated_value"])
+
+    available = defaultdict(deque)
+    for old in previous:
+        available[identity(old)].append(old["id"])
+    next_id = max((row["id"] for row in previous), default=0) + 1
+    for row in rows:
+        ids = available[identity(row)]
+        if ids:
+            row["id"] = ids.popleft()
+        else:
+            row["id"] = next_id
+            next_id += 1
+    rows.sort(key=lambda row: row["id"])
+
+
 def build_database(
     input_path: str = "data/interim/enriched.json",
     db_path: str = "data/gifts.db",
@@ -127,6 +150,14 @@ def build_database(
     for name, column_type in SCHEMA.items():
         if name not in columns:
             table.add_column(name, column_type)
+    previous = list(table.rows_where(order_by="id"))
+    _reuse_ids(previous, rows)
+    report = compare(previous, rows)
+    report_path = Path(input_path).with_suffix(".quality.json")
+    report_path.write_text(json.dumps(report, indent=2))
+    click.echo(f"Quality report written to {report_path}")
+    if report["removed_years"] or report["removed_documents"]:
+        click.echo("Warning: year or document coverage decreased. Check the quality report.", err=True)
     table.insert_all(rows, pk="id", replace=True, truncate=True)
     table.enable_fts(FTS_COLUMNS, create_triggers=True, replace=True)
     db.conn.close()

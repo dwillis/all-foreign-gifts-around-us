@@ -216,3 +216,26 @@ def test_enrich_waits_and_retries_when_rate_limited(tmp_path, monkeypatch):
 
     assert len(fake_model.prompts) == 6  # two rate-limited tries, then success, for each string
     assert json.loads(output_path.read_text())[0]["donor_name"] == RECORD_A["foreign_donor"]
+
+
+def test_invalid_responses_and_malformed_checkpoints_are_retried(tmp_path, monkeypatch):
+    class InvalidDonor(FakeModel):
+        def prompt(self, prompt, **kwargs):
+            if prompt == RECORD_A["foreign_donor"]:
+                return FakeResponse('{"donor_name": "missing other fields"}')
+            return super().prompt(prompt, **kwargs)
+
+    source, out = tmp_path / "combined.json", tmp_path / "enriched.json"
+    source.write_text(json.dumps([RECORD_A]))
+    checkpoint = tmp_path / "enriched.json.partial.jsonl"
+    checkpoint.write_text(json.dumps({"kind": "donor", "text": RECORD_A["foreign_donor"], "details": []}))
+    _patch_model(monkeypatch, InvalidDonor())
+    enrich(str(source), str(out))
+    [row] = json.loads(out.read_text())
+    assert row["donor_name"] == "" and row["recipient_name"] == "Jane Doe"
+
+    model = FakeModel()
+    _patch_model(monkeypatch, model)
+    enrich(str(source), str(out))
+    assert model.calls == 1
+    assert json.loads(out.read_text())[0]["donor_name"] == "John Smith"

@@ -29,7 +29,7 @@
             "source_document": "Federal Register document number.",
             "source_url": "Original notice PDF.",
             "source_page": "Page in the PDF, counting from 1.",
-            "additional_sources": "Other document and page references for this gift, as JSON."
+            "additional_sources": "Other document and page references, including official corrections and repeated reports, as JSON."
           }
         }
       },

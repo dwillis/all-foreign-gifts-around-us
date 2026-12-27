@@ -64,9 +64,17 @@ Pass `--overwrite` to discard partial progress and reprocess the whole PDF. Lega
 uv run gifts pipeline combine
 ```
 
-Merges every file in `data/interim/extracted/` into one list, deduplicating on all fields except `disposition` and merging `disposition` values into an array for records that appear in more than one notice (a gift can be reported as "Pending Transfer to NARA" one year and "Transferred to NARA" the next).
+The pipeline applies [reviewed corrections](../src/foreign_gifts/pipeline/corrections.json) before comparing notices. It skips extraction for registered correction PDFs and ignores their old cached gift lists. You can rerun `combine` with the original extractions alone.
 
-Source fields do not affect matching. The first document and page are kept as the primary source. Every other distinct document and page is retained in `additional_sources` through enrichment and export.
+Each correction names its target notice and PDF URL. To register a new one, review both PDFs and add an amendment for each affected original row. Supply the original PDF page, a unique description fragment on that page, the correction PDF page and the fields to replace. Put one object in `replace` for each resulting gift. Each inherits the original fields unless explicitly changed. Pages start at 1. A missing or ambiguous match stops the run before it writes combined data.
+
+With Federal Register metadata, `extract` and `combine` stop on unreviewed corrections in the input identified by title or document type. Pass `--metadata` to both commands if the manifest is outside `data/raw/federal_register.json`. Without metadata, only registered corrections can be recognized.
+
+The first occurrence in one notice can match only the first occurrence in another, and so on. This preserves repeated rows within a notice. Matches require a full date, numeric amount and matching recipient, donor and description after normalizing case, spacing and punctuation. If the donor is redacted under 5 U.S.C. 7342, the three text fields must match exactly. Anonymous employee records stay separate. Circumstances and disposition can vary between reports.
+
+For automatic matches the first document and page stay primary. Distinct citations, including correction pages, appear in `additional_sources`. Combined data retain all reported dispositions after corrections. Exports prefer a completed transfer when available.
+
+After automatic matching, `combine` applies [reviewed merges](../src/foreign_gifts/pipeline/reviewed_merges.json). Check both PDF pages, including nearby rows and column boundaries, before adding a pair. Record the evidence in the [review log](duplicate-review.md). Select the primary report with the most useful details or updated disposition. Each rule requires the specified pages, date, amount and normalized text of both records. Missing matches stay separate and ambiguous matches stop the build. The reviewed CIA Rado bundle is a specific exception to the anonymous employee rule.
 
 ### 5. Enrich donor and recipient details
 
@@ -78,7 +86,7 @@ Asks the model to split `foreign_donor` into `donor_name` / `donor_title` / `don
 
 This step is incremental: it compares each record against the existing `data/interim/enriched.json` and reuses the prior result for anything already successfully enriched, only calling the LLM for new records or ones that failed last time. Delete `data/interim/enriched.json` first if you want to force a full re-enrichment.
 
-Each distinct donor/recipient string is sent only once per run, 3 at a time by default (`--workers` changes this). Rate-limited calls wait and retry automatically. Progress prints about every 10 seconds. Results are saved to `data/interim/enriched.json.partial.jsonl` as they arrive, so if a run is interrupted, run the same command again to resume.
+Each distinct donor/recipient string is sent only once per run, 3 at a time by default (`--workers` changes this). Rate-limited calls wait and retry automatically. Progress prints about every 10 seconds. Results are saved to `data/interim/enriched.json.partial.jsonl` as they arrive, so if a run is interrupted, run the same command again to resume. Both individual and batch responses must pass schema validation before checkpointing. Invalid checkpoint entries are retried.
 
 For large runs on a Claude model, add `--batch` to use Anthropic's Message Batches API:
 
@@ -103,6 +111,10 @@ uv run gifts pipeline build-db
 ```
 
 Writes `data/gifts.db` (with FTS5 full-text search enabled on the description/name/donor fields), `data/gifts.csv`, and `data/gifts.json`.
+
+Before publishing, review `data/interim/enriched.quality.json` alongside the exports. The report compares the prior SQLite snapshot with the new records by year, total value, missing dates and values, and document coverage including secondary citations. It also lists correction counts and candidate duplicate IDs for manual review. Candidates share a date and amount plus either the description or both parties. The pipeline leaves uncertain pairs separate. Lost years or documents trigger a warning during the build.
+
+Rebuilding an existing database reuses IDs for unchanged source rows. Corrected rows may receive new IDs. Use the document and page citations to trace a gift across releases.
 
 ## Analyzing the result
 

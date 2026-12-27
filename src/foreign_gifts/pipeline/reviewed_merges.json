@@ -1,0 +1,129 @@
+[
+  {
+    "received": "2009-11-19",
+    "estimated_value": "740.00",
+    "primary": {
+      "source_document": "2011-794",
+      "source_page": 10,
+      "name_and_title": "First Family Children",
+      "gift_description": "Two purple Samsung compact digital cameras; two pieces of pink decorative brocade silk fabric.",
+      "foreign_donor": "His Excellency Lee Myung-bak, President of the Republic of Korea"
+    },
+    "repeat": {
+      "source_document": "2013-12468",
+      "source_page": 11,
+      "name_and_title": "First Family",
+      "gift_description": "Two purple Samsung compact digital cameras. Two pieces of pink decorative brocade silk fabric.",
+      "foreign_donor": "His Excellency Lee Myung-bak, President of the Republic of Korea"
+    }
+  },
+  {
+    "received": "2017-10-04",
+    "estimated_value": "600.00",
+    "primary": {
+      "source_document": "2019-04063",
+      "source_page": 13,
+      "name_and_title": "The Honorable John Sullivan, Deputy Secretary of State",
+      "gift_description": "Framed embroidery of eagle descending in flight.",
+      "foreign_donor": "His Excellency Guo Shengkun, State Councilor of the People’s Republic of China"
+    },
+    "repeat": {
+      "source_document": "2022-07641",
+      "source_page": 3,
+      "name_and_title": "The Honorable John Sullivan, Deputy Secretary of State",
+      "gift_description": "Framed Embroidery of Eagles",
+      "foreign_donor": "His Excellency Guo Shengkun, State Councilor of the People’s Republic of China"
+    }
+  },
+  {
+    "received": "2017-01-17",
+    "estimated_value": "649.00",
+    "primary": {
+      "source_document": "2020-03722",
+      "source_page": 10,
+      "name_and_title": "General Joseph Votel, Commanding General, U.S. Army Central Command",
+      "gift_description": "Apple iPhone 7",
+      "foreign_donor": "Major General Hamad bin Ali Attiyah, Advisor to the Amir for Defense Affairs of Qatar"
+    },
+    "repeat": {
+      "source_document": "2019-04063",
+      "source_page": 15,
+      "name_and_title": "General Joseph Votel, Commander, US Army Central Command",
+      "gift_description": "Apple iPhone 7",
+      "foreign_donor": "Major General Hamad Bin-Ali, Qatar Chief of Staff Armed Forces"
+    }
+  },
+  {
+    "received": "2017-01-17",
+    "estimated_value": "750.00",
+    "primary": {
+      "source_document": "2020-03722",
+      "source_page": 10,
+      "name_and_title": "General Joseph Votel, Commanding General, U.S. Army Central Command",
+      "gift_description": "Men's Watch",
+      "foreign_donor": "Major General Hamad Bin-Ali, Chief of Staff of the Armed Forces of Qatar"
+    },
+    "repeat": {
+      "source_document": "2019-04063",
+      "source_page": 16,
+      "name_and_title": "General Joseph Votel, Commander, US Army Central Command",
+      "gift_description": "Men's Watch",
+      "foreign_donor": "Baron Philippe; Major General Hamad Bin-Ali, Qatar Chief of Staff Armed Forces"
+    },
+    "corrected_description": "Baron Philippe Men's Watch"
+  },
+  {
+    "received": "2017-05-24",
+    "estimated_value": "518.99",
+    "primary": {
+      "source_document": "2020-03722",
+      "source_page": 11,
+      "name_and_title": "Major General William B. Hickman, Deputy Commanding General, U.S. Army Central Command",
+      "gift_description": "Knife/Bayonet Set",
+      "foreign_donor": "Major General Saeed, Mabkhoot Louteya Al Ameri, Commander, United Arab Emirates Land Forces"
+    },
+    "repeat": {
+      "source_document": "2019-04063",
+      "source_page": 16,
+      "name_and_title": "Major General William B. Hickman, Deputy Commanding General, U.S. Army Central Command",
+      "gift_description": "Knife/bayonet set",
+      "foreign_donor": "Major General Saeed, Mabkhoot Louteya Al Ameri, United Arab Emirates Land Forces, Commander"
+    }
+  },
+  {
+    "received": "2017-06-26",
+    "estimated_value": "1000.00",
+    "primary": {
+      "source_document": "2020-03722",
+      "source_page": 12,
+      "name_and_title": "The Honorable James Mattis, Secretary of Defense",
+      "gift_description": "White marble box, rectangular, 8″x6″, detachable lid and outside walls displaying marquetry flowers in lapis lazuli with malachite.",
+      "foreign_donor": "His Excellency Narendra Modi, Prime Minister of India."
+    },
+    "repeat": {
+      "source_document": "2019-04063",
+      "source_page": 17,
+      "name_and_title": "The Honorable James Mattis, Secretary of Defense",
+      "gift_description": "White marble box decorated with lapis lazuli flowers in presentation box.",
+      "foreign_donor": "His Excellency Narendra Modi, Prime Minister of India"
+    }
+  },
+  {
+    "received": "2018-05-30",
+    "estimated_value": "3500.00",
+    "primary": {
+      "source_document": "2021-16751",
+      "source_page": 8,
+      "name_and_title": "An Agency Employee",
+      "gift_description": "Men's Rado watch and women's Rado watch",
+      "foreign_donor": "5 U.S.C. 7342(f)(4)"
+    },
+    "repeat": {
+      "source_document": "2020-03722",
+      "source_page": 8,
+      "name_and_title": "An Agency Employee",
+      "gift_description": "1 man's and 1 woman's Rado Watches",
+      "foreign_donor": "5 U.S.C. 7342(f)(4)"
+    }
+  }
+]
