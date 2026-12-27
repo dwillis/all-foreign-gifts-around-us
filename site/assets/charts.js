@@ -12,7 +12,7 @@ export const METRICS = {
 const surname = (president) => president.replace(/ Jr\.$/, "").split(" ").at(-1);
 
 /** Redraw when the container's width changes. */
-function responsive(container, draw) {
+export function responsive(container, draw) {
   let width = 0;
   container.observer?.disconnect();
   container.observer = new ResizeObserver(() => {

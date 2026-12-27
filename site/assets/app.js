@@ -20,7 +20,7 @@ export function el(tag, attributes = {}, ...children) {
   return node;
 }
 
-const getJSON = async (path) => {
+export const getJSON = async (path) => {
   const response = await fetch(path);
   if (!response.ok) throw new Error(`${path}: ${response.status}`);
   return response.json();

@@ -126,6 +126,8 @@ uv run gifts pipeline build-db --input data/gifts.json
 
 `uv run gifts pipeline standardize` reports how well the tables cover the data, including any country they don't recognize. `unusual_picks.csv` is the hand-picked part of the Unusual gifts page.
 
+The Presidents page has its own tables. `administrations.csv` says which years in office are fully reported, so update `full_years` as new notices arrive. `first_families.csv` lists who counts as family, and `cpi.csv` needs a row for each new year.
+
 ### Publishing the site
 
 [`.github/workflows/pages.yml`](.github/workflows/pages.yml) builds the site's data and deploys it whenever a change to the data or site reaches `main`. This needs one setting, once: **Settings → Pages → Source → GitHub Actions**.
@@ -144,6 +146,8 @@ uv run gifts pipeline build-db --input data/gifts.json
 | `donor_name` / `donor_title` / `donor_country` | Donor name, title, and country |
 | `circumstances` | Stated reason the gift was accepted |
 | `year` / `date_precision` / `administration` | Year received, how exact the date is, and the president at the time |
+| `term_year` / `first_family` | Year in office, and whether the gift went to the first family (`core`, or `staff` for relatives on the White House staff) |
+| `value_2024` | Estimated value in 2024 dollars |
 | `donor_type` | `country`, `international`, `withheld` or `unknown` |
 | `donor_country_std` / `donor_iso3` / `donor_region` | Merged country name, code and region |
 | `donor_name_std` / `recipient_name_std` | Names merged across spellings; joint givers or recipients are separated by `; ` |

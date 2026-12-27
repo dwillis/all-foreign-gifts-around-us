@@ -1,6 +1,7 @@
 import pytest
 
-from foreign_gifts.pipeline.standardize import Standardizer, standardize_rows
+from foreign_gifts.pipeline.site_data import COMPARISON_FLOOR
+from foreign_gifts.pipeline.standardize import DOLLAR_YEAR, REFERENCE_DIR, Standardizer, _read, load_cpi, standardize_rows
 
 
 @pytest.fixture(scope="module")
@@ -78,3 +79,44 @@ def test_duplicates_need_a_full_match():
     ]
     standardize_rows(rows)
     assert [r["duplicate_of"] for r in rows] == [None, 1, None, None, None]
+
+
+@pytest.mark.parametrize(
+    "received, term_year",
+    [
+        ("2009-01-20", 1), ("2010-01-19", 1), ("2010-01-20", 2), ("2017-01-19", 8), ("2017-01-20", 1),
+        ("2020-01-19", 3), ("2020-01-20", 4), ("2025-02-01", 1), ("2022-07", 2), ("2022-01", None), ("2022", None), ("", None),
+    ],
+)
+def test_term_year_runs_from_inauguration_day(standardizer, received, term_year):
+    assert standardizer.standardize(gift(received=received))["term_year"] == term_year
+
+
+@pytest.mark.parametrize(
+    "name, received, expected",
+    [
+        ("Joseph R. Biden Jr.", "2022-05-01", "core"),
+        ("Joseph R. Biden Jr.", "2012-05-01", ""),  # as vice president
+        ("Barack Obama; Michelle Obama", "2012-05-01", "core"),
+        ("Ivanka Trump", "2018-05-01", "staff"),
+        ("Melania Trump; Ivanka Trump", "2018-05-01", "core"),
+        ("First Family", "2018-05-01", "core"),
+        ("Michael R. Pence", "2018-05-01", ""),
+    ],
+)
+def test_first_family(standardizer, name, received, expected):
+    assert standardizer.standardize(gift(recipient_name=name, received=received))["first_family"] == expected
+
+
+def test_constant_dollars(standardizer):
+    assert standardizer.standardize(gift(received="2024-05-01"))["value_2024"] == 500
+    assert standardizer.standardize(gift(received="2014-05-01"))["value_2024"] == pytest.approx(662.53, abs=0.01)
+    assert standardizer.standardize(gift(estimated_value=None))["value_2024"] is None
+
+
+def test_comparison_floor_is_above_every_reporting_threshold():
+    cpi = load_cpi()
+    thresholds = [(int(t["start_year"]), int(t["minimal_value"])) for t in _read(REFERENCE_DIR, "thresholds")]
+    for year in cpi:
+        threshold = [value for start, value in thresholds if start <= year][-1]
+        assert threshold * cpi[DOLLAR_YEAR] / cpi[year] <= COMPARISON_FLOOR

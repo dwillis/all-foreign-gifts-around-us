@@ -15,6 +15,9 @@ from pathlib import Path
 
 REFERENCE_DIR = Path(__file__).resolve().parents[3] / "data" / "reference"
 
+# value_2024 is in this year's dollars.
+DOLLAR_YEAR = 2024
+
 ANONYMOUS_RECIPIENT = "Unnamed employee"
 
 # "5 U.S.C. 7342(f)(4)" is the law that lets intelligence agencies withhold a donor's identity.
@@ -31,6 +34,9 @@ STANDARD_COLUMNS = {
     "year": int,
     "date_precision": str,
     "administration": str,
+    "term_year": int,
+    "first_family": str,
+    "value_2024": float,
     "gift_kind": str,
     "donor_type": str,
     "donor_country_std": str,
@@ -53,6 +59,10 @@ def _read(directory: Path, name: str) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def load_cpi(directory: str | Path = REFERENCE_DIR) -> dict[int, float]:
+    return {int(r["year"]): float(r["cpi"]) for r in _read(Path(directory), "cpi")}
+
+
 def is_travel(description: str | None) -> bool:
     return bool(TRAVEL.match(description or ""))
 
@@ -71,6 +81,13 @@ class Standardizer:
         self.recipient_groups = self._patterns(directory, "recipient_groups", "group")
         self.dispositions = self._patterns(directory, "dispositions", "category")
         self.administrations = [(r["start"], r["president"]) for r in _read(directory, "administrations")]
+        self.cpi = load_cpi(directory)
+        # president -> name -> "core", or "staff" for relatives who also worked in the White House.
+        # Rows with no president ("First Family") apply to whoever is in office.
+        self.families: dict[str, dict[str, str]] = {president: {} for _, president in self.administrations}
+        for r in _read(directory, "first_families"):
+            for president in [r["president"]] if r["president"] else self.families:
+                self.families[president][r["name"]] = "staff" if r["staff"] else "core"
         self.unmatched_countries: Counter = Counter()
 
     @staticmethod
@@ -137,6 +154,25 @@ class Standardizer:
         group = self._first_match(self.recipient_groups, f"{printed} | {row.get('recipient_title') or ''} | {name}")
         return {"recipient_name_std": name, "recipient_group": group}
 
+    def _term_year(self, received: str, administration: str) -> int | None:
+        """Year in office, counted from inauguration day. None if the date is too vague to say."""
+        if not administration or len(received) < 7:
+            return None
+        start = max(start for start, _ in self.administrations if start <= received)
+        if len(received) == 7 and received[5:] == start[5:7]:
+            return None  # inauguration month, day unknown
+        return int(received[:4]) - int(start[:4]) + (received[5:] >= start[5:])
+
+    def _first_family(self, recipients: str, administration: str) -> str:
+        family = self.families.get(administration, {})
+        found = {family[name] for name in recipients.split("; ") if name in family}
+        return "core" if "core" in found else "staff" if found else ""
+
+    def _constant_dollars(self, value: float | None, year: int | None) -> float | None:
+        if value is None or year not in self.cpi:
+            return None
+        return round(value * self.cpi[DOLLAR_YEAR] / self.cpi[year], 2)
+
     def standardize(self, row: dict) -> dict:
         """Return the extra columns for one gift row."""
         received = row.get("received") or ""
@@ -147,13 +183,17 @@ class Standardizer:
             for start, president in self.administrations:
                 if received >= start:
                     administration = president
+        recipient = self._recipient(row, administration)
         return {
             "year": year,
             "date_precision": {10: "day", 7: "month", 4: "year"}.get(len(received), "unknown"),
             "administration": administration,
+            "term_year": self._term_year(received, administration),
+            "first_family": self._first_family(recipient["recipient_name_std"], administration),
+            "value_2024": self._constant_dollars(row.get("estimated_value"), year),
             "gift_kind": "travel" if is_travel(row.get("gift_description")) else "tangible",
             **self._donor(row),
-            **self._recipient(row, administration),
+            **recipient,
             "disposition_category": self._first_match(
                 self.dispositions, _straighten(row.get("disposition")).rstrip(".")
             ),

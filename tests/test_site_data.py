@@ -4,7 +4,7 @@ import pytest
 import sqlite_utils
 
 from foreign_gifts.pipeline.database import build_database
-from foreign_gifts.pipeline.site_data import build_site_data
+from foreign_gifts.pipeline.site_data import build_site_data, presidents_data
 
 
 def record(description, value="500", **changes):
@@ -75,3 +75,20 @@ def test_rebuilding_from_the_exported_json_changes_nothing(built):
     before = (built.path / "gifts.json").read_text()
     built.build("gifts.json")
     assert (built.path / "gifts.json").read_text() == before
+
+
+def test_presidents_are_separated_by_term():
+    def row(received, term_year):
+        return {
+            "first_family": "core" if received else "",
+            "recipient_name_std": "Donald J. Trump",
+            "received": received,
+            "term_year": term_year,
+        }
+
+    data = presidents_data([row("2017-05-01", 1), row("2025-05-01", 1), row("", None)])
+    assert [(p["name"], p["start"], p["fullYears"]) for p in data["presidents"]] == [
+        ("Donald J. Trump", "2017-01-20", [1, 2, 3]),
+        ("Donald J. Trump", "2025-01-20", []),
+    ]
+    assert data["undated"] == 1

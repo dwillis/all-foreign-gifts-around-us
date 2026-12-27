@@ -1,6 +1,6 @@
-start,president
-2001-01-20,George W. Bush
-2009-01-20,Barack Obama
-2017-01-20,Donald J. Trump
-2021-01-20,Joseph R. Biden Jr.
-2025-01-20,Donald J. Trump
+start,president,full_years,coverage_note
+2001-01-20,George W. Bush,8,"The data starts late in the second term, so only the last year is complete."
+2009-01-20,Barack Obama,1-8,
+2017-01-20,Donald J. Trump,1-3,"The State Department said it received no White House list for 2020, so the fourth year is missing."
+2021-01-20,Joseph R. Biden Jr.,1-4,
+2025-01-20,Donald J. Trump,,

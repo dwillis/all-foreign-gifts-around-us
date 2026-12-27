@@ -3,6 +3,7 @@
   gifts.json    every gift, as a field list plus one array per row
   summary.json  headline counts, reporting thresholds and administration dates
   unusual.json  gifts worth a second look, each with the reasons it was picked
+  presidents.json  what the Presidents page needs to compare terms fairly
 """
 
 import csv
@@ -15,7 +16,7 @@ from pathlib import Path
 
 import sqlite_utils
 
-from foreign_gifts.pipeline.standardize import REFERENCE_DIR
+from foreign_gifts.pipeline.standardize import DOLLAR_YEAR, REFERENCE_DIR
 
 # site field -> database column
 FIELDS = {
@@ -38,7 +39,15 @@ FIELDS = {
     "outcome": "disposition_category",
     "outcomePrinted": "disposition",
     "president": "administration",
+    "termYear": "term_year",
+    "family": "first_family",
+    "value2024": "value_2024",
 }
+
+# Presidents are compared on gifts worth at least this much in DOLLAR_YEAR dollars. It sits
+# just above every legal reporting threshold since 2005 once those are adjusted for inflation,
+# so any gift that counts for one president had to be reported under all of them.
+COMPARISON_FLOOR = 510
 
 PICK = "Hand-picked"
 LLM = "Model-flagged"
@@ -131,6 +140,39 @@ def find_unusual(rows: list[dict]) -> list[dict]:
     return [{"id": gift_id, "reasons": [list(r) for r in found]} for gift_id, found in ranked]
 
 
+def _years(text: str) -> list[int]:
+    """"1-3" -> [1, 2, 3]"""
+    first, _, last = text.partition("-")
+    return list(range(int(first), int(last or first) + 1)) if text else []
+
+
+def presidents_data(rows: list[dict]) -> dict:
+    terms = _reference("administrations")
+    members = _reference("first_families")
+    names = {m["name"] for m in members}
+    presidents = []
+    for i, term in enumerate(terms):
+        end = terms[i + 1]["start"] if i + 1 < len(terms) else None
+        if not any(r["first_family"] and r["received"] >= term["start"] and (not end or r["received"] < end) for r in rows):
+            continue  # nothing reported yet
+        presidents.append(
+            {
+                "name": term["president"],
+                "start": term["start"],
+                "end": end,
+                "fullYears": _years(term["full_years"]),
+                "note": term["coverage_note"],
+                "family": {m["name"]: m["relation"] for m in members if m["president"] in ("", term["president"])},
+            }
+        )
+    return {
+        "floor": COMPARISON_FLOOR,
+        "dollarYear": DOLLAR_YEAR,
+        "undated": sum(not r["term_year"] and bool(names & set(r["recipient_name_std"].split("; "))) for r in rows),
+        "presidents": presidents,
+    }
+
+
 def build_site_data(db_path: str = "data/gifts.db", output_dir: str = "site/data") -> str:
     everything = list(sqlite_utils.Database(db_path)["gifts"].rows)
     # A gift printed in two notices is shown, and counted, once.
@@ -162,6 +204,7 @@ def build_site_data(db_path: str = "data/gifts.db", output_dir: str = "site/data
         "gifts.json": {"fields": list(FIELDS), "rows": [[r[column] for column in FIELDS.values()] for r in rows]},
         "summary.json": summary,
         "unusual.json": find_unusual(rows),
+        "presidents.json": presidents_data(rows),
     }
     for name, content in files.items():
         (out / name).write_text(json.dumps(content, ensure_ascii=False, separators=(",", ":")))

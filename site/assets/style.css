@@ -131,6 +131,15 @@ th button:hover, th[aria-sort] button { color: var(--ink); }
 .heat td a.strong { color: #fff; }
 .heat td a:hover { outline: 2px solid var(--ink); }
 
+/* presidents */
+.check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9375rem; }
+.check input { width: auto; }
+.plot.short { min-height: 170px; }
+.multiples.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.multiples.wide h3 { min-height: 0; margin-bottom: 0.5rem; }
+.shares { list-style: none; margin: 0; padding: 0; }
+.shares li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
+
 /* unusual */
 .cards { display: grid; gap: 1.1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
 .card { display: flex; flex-direction: column; gap: 0.55rem; }
