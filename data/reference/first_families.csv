@@ -1,0 +1,17 @@
+president,name,relation,staff
+George W. Bush,George W. Bush,President,
+George W. Bush,Laura Bush,Spouse,
+Barack Obama,Barack Obama,President,
+Barack Obama,Michelle Obama,Spouse,
+Barack Obama,Michelle Obama and First Family Children,Shared,
+Donald J. Trump,Donald J. Trump,President,
+Donald J. Trump,Melania Trump,Spouse,
+Donald J. Trump,Ivanka Trump,Children and their families,yes
+Donald J. Trump,Jared Kushner,Children and their families,yes
+Joseph R. Biden Jr.,Joseph R. Biden Jr.,President,
+Joseph R. Biden Jr.,Jill Biden,Spouse,
+Joseph R. Biden Jr.,Ashley Biden,Children and their families,
+Joseph R. Biden Jr.,Naomi Biden,Children and their families,
+,First Family,Shared,
+,First Family Children,Children and their families,
+,First Family Grandchildren,Children and their families,

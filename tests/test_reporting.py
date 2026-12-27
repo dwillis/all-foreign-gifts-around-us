@@ -12,7 +12,7 @@ from foreign_gifts.analysis.analyzer import GiftsAnalyzer
 from foreign_gifts.analysis.enrichment import DataEnricher
 from foreign_gifts.cli import cli
 from foreign_gifts.normalization import gift_type, normalize_country
-from foreign_gifts.pipeline import anonymize, combine, database, enrich, extract, fetch, pdfs
+from foreign_gifts.pipeline import anonymize, classify, combine, database, enrich, extract, fetch, pdfs, site_data
 from foreign_gifts.pipeline.site import render_site
 from tests.test_combine import RECORD
 
@@ -87,7 +87,7 @@ def test_counts_rankings_and_search_agree(release):
     assert release.get_top_donor_countries(gift_type="travel")[0]["gift_count"] == 5
     [item] = release.search_gifts(gift_type="travel", recipient="Doe")
     assert (item["donor_country"], item["donor_country_raw"]) == ("China", "People’s Republic of China")
-    assert release.get_gift_categories()["travel"] == 5
+    assert release.get_gift_categories()["Travel & hospitality"] == 5
 
 
 def test_site_rebuild_and_preview(release):
@@ -123,7 +123,7 @@ def test_filter_cli_and_export(release, fmt):
         if fmt == "json":
             [row] = row
         assert row["additional_sources"] == []
-    assert row["gift_type"] == "tangible" and row["gift_description"] == "Travel clock"
+    assert row["gift_kind"] == "tangible" and row["gift_type"] == "Watches & clocks" and row["gift_description"] == "Travel clock"
     for cmd in ("stats", "search", "top-countries", "top-recipients", "valuable", "categories"):
         result = runner.invoke(cli, [cmd, "--gift-type", "travel"])
         assert result.exit_code == 0, result.exception
@@ -132,7 +132,7 @@ def test_filter_cli_and_export(release, fmt):
 
 def test_site_matches_release_and_queries_execute():
     rows = json.loads((ROOT / "data/gifts.json").read_text())
-    assert {r["gift_type"] for r in rows} == {"travel", "tangible"}
+    assert {r["gift_kind"] for r in rows} == {"travel", "tangible"}
     for path, content in render_site(rows, ROOT / "site").items():
         assert content == path.read_text()
     config = json.loads((ROOT / "site/metadata.json").read_text())["databases"]["gifts"]
@@ -145,7 +145,7 @@ def test_site_matches_release_and_queries_execute():
 def test_all_passes_batch_and_workers_only_to_enrichment(monkeypatch):
     for module, method in ((fetch, "save_documents"), (pdfs, "download_pdfs"), (extract, "extract_directory_or_file"),
                            (combine, "combine"), (enrich, "enrich"), (anonymize, "anonymize"),
-                           (database, "build_database")):
+                           (database, "build_database"), (classify, "classify"), (site_data, "build_site_data")):
         monkeypatch.setattr(module, method, Mock())
     runner = CliRunner()
     cmd = ["pipeline", "all", "--model", "claude-haiku-4.5", "--batch", "--workers"]

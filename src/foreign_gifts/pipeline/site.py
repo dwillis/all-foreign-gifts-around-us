@@ -16,7 +16,7 @@ def render_site(rows: list[dict], directory: Path) -> dict[Path, str]:
         return {}
     years = sorted({row["received"][:4] for row in rows if (row["received"] or "")[:4].isdigit()})
     span = "Unknown" if not years else "–".join(dict.fromkeys((years[0], years[-1])))
-    counts = Counter(row["gift_type"] for row in rows)
+    counts = Counter(row["gift_kind"] for row in rows)
     stats = {
         "total": f"{len(rows):,}",
         "years": span,

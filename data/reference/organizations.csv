@@ -1,0 +1,21 @@
+pattern,organization
+heal?th organi[sz]ation|research on cancer|chemical safety of the world,World Health Organization
+food and agriculture organization|\bFAO\b,Food and Agriculture Organization
+united nations environment|environment(al)? program(me)? of the united nations,UN Environment Programme
+international atomic energy,International Atomic Energy Agency
+economic co-?operation and development|\bOECD\b,OECD
+industrial development organi[sz]ation,UN Industrial Development Organization
+world bank,World Bank
+asian development bank,Asian Development Bank
+african development bank,African Development Bank
+inter-?american development bank,Inter-American Development Bank
+organization of american states,Organization of American States
+\bNATO\b|north atlantic treaty,NATO
+interpol,INTERPOL
+multinational force and observers,Multinational Force and Observers
+south ?east asian nations|\bASEAN\b,ASEAN
+asia-pacific economic cooperation,APEC
+international organization for migration,International Organization for Migration
+european (commission|union|communities)|socialists and democrats,European Union
+"united nations,? (?!general)|secretary-general of the united nations|UNESCO|^united nations|development programme of the united nations|hydrological program",United Nations (other)
+international (telecommunications? union|organi[sz]ation of securities)|world (trade|meteorological) organi[sz]ation|marine science organi[sz]ation|islamic conference|continental free trade|association of fire chiefs|missing and exploited|securities association|dalai lama|jerusalem|civitas\b|iteam|global public policy|sovereign wealth fund|commission\)$,Other organization

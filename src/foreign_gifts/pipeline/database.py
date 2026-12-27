@@ -11,22 +11,29 @@ from pathlib import Path
 import click
 import sqlite_utils
 
-from foreign_gifts.normalization import gift_type, normalize_country
+from foreign_gifts.normalization import normalize_country
 from foreign_gifts.pipeline.anonymize import anonymous_employee, is_withheld
 from foreign_gifts.pipeline.quality import compare
 from foreign_gifts.pipeline.site import render_site
+from foreign_gifts.pipeline.classify import (
+    CLASSIFICATION_COLUMNS,
+    DEFAULT_PATH as CLASSIFICATIONS_PATH,
+    add_classifications,
+    load_classifications,
+)
+from foreign_gifts.pipeline.standardize import STANDARD_COLUMNS, standardize_rows
 
-FTS_COLUMNS = ["gift_description", "foreign_donor", "name_and_title", "recipient_name"]
+FTS_COLUMNS = ["gift_description", "foreign_donor", "name_and_title", "recipient_name", "gift_type", "items"]
 
 # A handful of notices include "gifts received in previous years" catch-up
 # entries reaching back decades; the dataset is scoped to 2005 onward.
 MIN_YEAR = "2005"
 
-SCHEMA = {
+# As printed or parsed by the LLM; the columns added on top are in SCHEMA.
+BASE_SCHEMA = {
     "id": int,
     "name_and_title": str,
     "gift_description": str,
-    "gift_type": str,
     "received": str,
     "estimated_value": float,
     "disposition": str,
@@ -43,6 +50,8 @@ SCHEMA = {
     "source_page": int,
     "additional_sources": str,
 }
+
+SCHEMA = {**BASE_SCHEMA, **STANDARD_COLUMNS, **CLASSIFICATION_COLUMNS}
 
 
 def _parse_value(raw) -> float | None:
@@ -80,7 +89,9 @@ def _keep_record(record: dict) -> bool:
 
 
 def _build_row(record: dict, idx: int) -> dict:
-    disposition = record.get("disposition") or ["N/A"]
+    # Preserve the distinction between blank, null and "N/A" on round trips.
+    exported = "id" in record and "donor_country_raw" in record
+    disposition = record["disposition"] if exported else record.get("disposition") or ["N/A"]
     if isinstance(disposition, list):
         disposition = next(
             (d for d in disposition if d.strip().casefold().startswith("transferred to ")),
@@ -88,7 +99,7 @@ def _build_row(record: dict, idx: int) -> dict:
         )
 
     donor_name = record.get("donor_name") or ""
-    donor_title = record.get("donor_title") or ""
+    donor_title = record.get("donor_title") if exported else record.get("donor_title") or ""
     donor_country = record.get("donor_country_raw", record.get("donor_country")) or None
 
     if anonymous_employee(record) or is_withheld(record.get("foreign_donor") or ""):
@@ -97,10 +108,9 @@ def _build_row(record: dict, idx: int) -> dict:
         donor_country, donor_name, donor_title = donor_name, donor_title, None
 
     return {
-        "id": idx,
+        "id": record["id"] if exported else idx,
         "name_and_title": record.get("name_and_title", ""),
         "gift_description": record.get("gift_description", ""),
-        "gift_type": gift_type(record.get("gift_description") or ""),
         "received": record.get("received", ""),
         "estimated_value": _parse_value(record.get("estimated_value")),
         "disposition": disposition,
@@ -176,10 +186,13 @@ def build_database(
     db_path: str = "data/gifts.db",
     csv_path: str = "data/gifts.csv",
     json_path: str = "data/gifts.json",
+    classifications_path: str = CLASSIFICATIONS_PATH,
     *,
     check_only: bool = False,
     allow_coverage_loss: bool = False,
 ) -> str:
+    """Build the dataset. `input_path` can also be a previous gifts.json, to re-apply
+    the lookup tables and classifications without the interim extraction files."""
     records = [r for r in json.loads(Path(input_path).read_text()) if _keep_record(r)]
     rows = [_build_row(record, idx) for idx, record in enumerate(records, start=1)]
     if not rows:
@@ -191,7 +204,13 @@ def build_database(
         raise click.ClickException("Non-finite gift value. Check estimated_value before rebuilding.")
 
     previous = _previous_rows(Path(db_path))
-    _reuse_ids(previous, rows)
+    if previous:
+        _reuse_ids(previous, rows)
+    # Resolve duplicate references only after assigning stable release IDs.
+    standardizer = standardize_rows(rows)
+    if standardizer.unmatched_countries:
+        click.echo(f"Not in data/reference/countries.csv: {dict(standardizer.unmatched_countries)}")
+    add_classifications(rows, load_classifications(classifications_path))
     report = compare(previous, rows)
     report_path = Path(input_path).with_suffix(".quality.json")
     if report_path.resolve() in {Path(p).resolve() for p in (db_path, csv_path, json_path)}:
@@ -208,15 +227,14 @@ def build_database(
 
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     db = sqlite_utils.Database(db_path)
+    if "gifts" in db.table_names():
+        db["gifts"].disable_fts()
+        db["gifts"].drop()  # the columns may have changed since the last build
     table = db["gifts"]
-    table.create(SCHEMA, pk="id", if_not_exists=True)
-    # Existing releases predate the source columns.
-    columns = table.columns_dict
-    for name, column_type in SCHEMA.items():
-        if name not in columns:
-            table.add_column(name, column_type)
-    table.insert_all(rows, pk="id", replace=True, truncate=True)
+    table.create(SCHEMA, pk="id")
+    table.insert_all(rows, pk="id")
     table.enable_fts(FTS_COLUMNS, create_triggers=True, replace=True)
+    db.vacuum()
     db.conn.close()
 
     for out_path in (Path(csv_path).parent, Path(json_path).parent):

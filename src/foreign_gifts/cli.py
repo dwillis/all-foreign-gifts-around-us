@@ -10,7 +10,6 @@ import click
 import sqlite_utils
 
 from foreign_gifts.analysis.analyzer import GiftsAnalyzer
-from foreign_gifts.analysis.classifier import GiftClassifier
 
 try:
     from foreign_gifts.analysis.visualizer import GiftsVisualizer, HAS_MATPLOTLIB
@@ -69,7 +68,7 @@ def search(ctx, keyword, country, recipient, min_value, max_value, year, gift_ty
 
     click.echo(f"Found {len(results)} matching gifts:\n")
     for i, gift in enumerate(results[:limit], 1):
-        click.echo(f"{i}. [{gift['gift_type']}] {gift['gift_description'][:80]}")
+        click.echo(f"{i}. [{gift['gift_kind']}] {gift['gift_description'][:80]}")
         click.echo(f"   From: {gift['donor_name']} ({gift['donor_country']})")
         click.echo(f"   To: {gift['recipient_name']}")
         if gift["estimated_value"]:
@@ -167,31 +166,23 @@ def categories(ctx, gift_type):
 
     click.echo("\nGift Categories:")
     click.echo("=" * 50)
-    click.echo(f"{'Category':<25} {'Count':<10}")
+    click.echo(f"{'Category':<33} {'Count':<10}")
     click.echo("-" * 50)
     for category, count in cats.items():
-        click.echo(f"{category.capitalize():<25} {count:<10}")
+        click.echo(f"{category:<33} {count:<10}")
 
 
 @cli.command()
 @click.argument("description")
 def classify(description):
-    """Classify a gift description."""
-    classifier = GiftClassifier()
-    result = classifier.classify(description)
-    materials = classifier.extract_materials(description)
-    ceremonial = classifier.is_ceremonial(description)
+    """Classify a gift description using the built-in rules."""
+    from foreign_gifts.pipeline.gift_types import classify_by_rules
 
-    click.echo(f"\nClassification for: {description}")
-    click.echo("=" * 80)
-    click.echo(f"Category: {result['category_name']}")
-    if result["subcategory"]:
-        click.echo(f"Subcategory: {result['subcategory']}")
-    click.echo(f"Confidence: {result['confidence']:.1%}")
-    if materials:
-        click.echo(f"Materials Detected: {', '.join(materials)}")
-    if ceremonial:
-        click.echo("Type: Ceremonial/Formal")
+    result = classify_by_rules(description)
+    click.echo(f"Type: {result['gift_type']}")
+    for label, key in (("Also", "other_types"), ("Items", "items"), ("Materials", "materials")):
+        if result[key]:
+            click.echo(f"{label}: {', '.join(result[key])}")
 
 
 @cli.command()
@@ -206,7 +197,7 @@ def export(ctx, fmt, gift_type, output):
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     table = db["gifts"]
-    rows = table.rows_where("gift_type = ?", [gift_type], order_by="id") if gift_type else table.rows_where(order_by="id")
+    rows = table.rows_where("gift_kind = ?", [gift_type], order_by="id") if gift_type else table.rows_where(order_by="id")
     if fmt != "csv":
         rows = ({**row, "additional_sources": json.loads(row["additional_sources"])} for row in rows)
     if fmt == "csv":
@@ -331,6 +322,58 @@ def pipeline_anonymize(input_path):
     click.echo(f"Anonymized {changed} record(s)")
 
 
+@pipeline.command("standardize")
+@click.option("--input", "input_path", default="data/gifts.json", show_default=True)
+def pipeline_standardize(input_path):
+    """Report values the lookup tables in data/reference/ don't cover yet (build-db applies them)."""
+    import json
+    from collections import Counter
+
+    from foreign_gifts.pipeline.standardize import standardize_rows
+
+    with open(input_path) as f:
+        rows = json.load(f)
+    standardizer = standardize_rows(rows)
+    checks = {
+        "Countries not in countries.csv": standardizer.unmatched_countries,
+        "Donors with no country or organization": Counter(
+            r["foreign_donor"] for r in rows if r["donor_type"] == "unknown"
+        ),
+        "Recipients in 'Other agencies'": Counter(
+            r["name_and_title"] for r in rows if r["recipient_group"] == "Other agencies"
+        ),
+        "Dispositions in 'Other'": Counter(r["disposition"] for r in rows if r["disposition_category"] == "Other"),
+    }
+    for label, counts in checks.items():
+        click.echo(f"\n{label}: {counts.total()} row(s)")
+        for value, count in counts.most_common(15):
+            click.echo(f"  {count:>4}  {value[:100]}")
+
+
+@pipeline.command("classify")
+@click.option("--input", "input_path", default="data/gifts.json", show_default=True)
+@click.option("--output", default="data/classifications.json", show_default=True)
+@click.option("--model", default=None, help="llm model ID (default: GIFTS_MODEL env or claude-haiku-4.5)")
+@click.option("--workers", default=3, show_default=True, type=click.IntRange(min=1), help="LLM calls to run at once")
+@click.option("--batch", is_flag=True, help="Use Anthropic's Batches API: half price, usually under an hour (Claude only)")
+@click.option("--limit", default=None, type=click.IntRange(min=1), help="Only classify this many, as a trial")
+def pipeline_classify(input_path, output, model, workers, batch, limit):
+    """Assign gift types and unusualness scores via LLM. Run build-db and build-site afterwards."""
+    from foreign_gifts.pipeline.classify import classify as run
+
+    click.echo(f"Classifications written to {run(input_path, output, model, workers, batch, limit)}")
+
+
+@pipeline.command("build-site")
+@click.option("--db", "db_path", default=DEFAULT_DB, show_default=True)
+@click.option("--output-dir", default="site/data", show_default=True)
+def pipeline_build_site(db_path, output_dir):
+    """Write the JSON files the website reads."""
+    from foreign_gifts.pipeline.site_data import build_site_data
+
+    click.echo(f"Site data written to {build_site_data(db_path, output_dir)}")
+
+
 @pipeline.command("build-db")
 @click.option("--input", "input_path", default="data/interim/enriched.json", show_default=True)
 @click.option("--db", "db_path", default=DEFAULT_DB, show_default=True)
@@ -354,14 +397,16 @@ def pipeline_build_db(input_path, db_path, csv_path, json_path, check_only, allo
               help="Concurrent enrichment calls when not using --batch.")
 @click.option("--batch", is_flag=True, help="Use Claude batches for enrichment only.")
 def pipeline_all(model, workers, batch):
-    """Run the full pipeline end to end: fetch, download, extract, combine, enrich, anonymize, build-db."""
+    """Run the full pipeline from fetch through build-site."""
     from foreign_gifts.pipeline.anonymize import anonymize
+    from foreign_gifts.pipeline.classify import classify as classify_gifts
     from foreign_gifts.pipeline.combine import combine
     from foreign_gifts.pipeline.database import build_database
     from foreign_gifts.pipeline.enrich import enrich
     from foreign_gifts.pipeline.extract import extract_directory_or_file
     from foreign_gifts.pipeline.fetch import save_documents
     from foreign_gifts.pipeline.pdfs import download_pdfs
+    from foreign_gifts.pipeline.site_data import build_site_data
 
     if batch:
         # Check compatibility before the separate, potentially paid PDF calls.
@@ -370,20 +415,24 @@ def pipeline_all(model, workers, batch):
 
         require_claude(get_model(model))
 
-    click.echo("1/7 Fetching Federal Register metadata...")
+    click.echo("1/9 Fetching Federal Register metadata...")
     save_documents()
-    click.echo("2/7 Downloading and converting PDFs...")
+    click.echo("2/9 Downloading and converting PDFs...")
     download_pdfs()
-    click.echo("3/7 Extracting gift records...")
+    click.echo("3/9 Extracting gift records...")
     extract_directory_or_file("data/raw/pdfs", "data/interim/extracted", model)
-    click.echo("4/7 Combining and deduplicating...")
+    click.echo("4/9 Combining and deduplicating...")
     combine()
-    click.echo("5/7 Enriching donor/recipient details...")
+    click.echo("5/9 Enriching donor/recipient details...")
     enrich(model_id=model, workers=workers, batch=batch)
-    click.echo("6/7 Anonymizing agency employees...")
+    click.echo("6/9 Anonymizing agency employees...")
     anonymize()
-    click.echo("7/7 Building database and exports...")
+    click.echo("7/9 Classifying gifts...")
+    classify_gifts("data/interim/enriched.json", model_id=model)
+    click.echo("8/9 Standardizing, building database and exports...")
     build_database()
+    click.echo("9/9 Building site data...")
+    build_site_data()
     click.echo("Done.")
 
 
