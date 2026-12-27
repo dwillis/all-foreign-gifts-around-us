@@ -1,6 +1,6 @@
 # All Foreign Gifts Around Us
 
-> Structured data and a browsable dataset of tangible gifts given to U.S. federal employees by foreign governments, extracted from Federal Register notices.
+> Structured data and a browsable dataset of tangible gifts and travel provided to U.S. federal employees by foreign governments, extracted from Federal Register notices.
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.13+](https://img.shields.io/badge/python-3.13+-blue.svg)](https://www.python.org/downloads/)
@@ -75,6 +75,8 @@ Or run the whole thing at once:
 uv run gifts pipeline all --model claude-haiku-4.5
 ```
 
+Use `uv run gifts pipeline all --batch` for Claude batch enrichment or `uv run gifts pipeline all --workers 6` for six concurrent enrichment calls. Both options leave page extraction unchanged. Worker count applies only to individual requests.
+
 ### Choosing a model
 
 Every pipeline stage that calls an LLM goes through [`llm`](https://llm.datasette.io/), so any model `llm` knows about works via `--model`:
@@ -97,7 +99,7 @@ The Federal Register publishes new gift notices periodically, often with a one- 
 
 ```bash
 uv run gifts pipeline all
-git add data/gifts.db data/gifts.csv data/gifts.json
+git add data/gifts.db data/gifts.csv data/gifts.json site/index.html site/metadata.json
 git commit -m "Update dataset through <calendar year>"
 git push
 ```
@@ -108,7 +110,7 @@ Run `uv run gifts pipeline build-db --check-only` to compare a cached rebuild ag
 
 If a page fails, the pipeline stops before combining or publishing incomplete results. Rerun the command to retry the missing pages. A first run after upgrading also reprocesses older extraction files that lack page references, including unverified empty files. This can incur model charges. See the [workflow guide](docs/workflow.md) for details.
 
-Because [`site/index.html`](site/index.html) and [`site/metadata.json`](site/metadata.json) point Datasette Lite straight at the committed `data/gifts.db` on GitHub Pages, pushing the rebuilt file *is* the site update — there's no separate deploy step. The only manual follow-up is refreshing the gift-count/year-range numbers in `site/index.html`'s stat boxes and `site/metadata.json`'s description, which are display-only text, not read from the database.
+The default build also refreshes the total, years, country label count and travel breakdown in [the site](site/index.html) and [Datasette metadata](site/metadata.json). Publish those files together with the database and exports. Datasette Lite reads the committed database directly from GitHub Pages.
 
 ## Data Schema
 
@@ -117,11 +119,13 @@ Because [`site/index.html`](site/index.html) and [`site/metadata.json`](site/met
 | `name_and_title` | Recipient's full name and title, as printed |
 | `recipient_name` / `recipient_title` | Recipient name (honorifics removed) and title |
 | `gift_description` | Description of the gift |
+| `gift_type` | `travel` or `tangible`, inferred from the description |
 | `received` | Date received (yyyy-mm-dd, yyyy-mm or yyyy when incomplete) |
 | `estimated_value` | Estimated value in USD |
 | `disposition` | What happened to the gift (e.g. "Transferred to NARA") |
 | `foreign_donor` | Donor's full name, title, and country, as printed |
-| `donor_name` / `donor_title` / `donor_country` | Donor name, title, and country |
+| `donor_name` / `donor_title` / `donor_country` | Donor name, title, and standardized country or entity label |
+| `donor_country_raw` | Country label before normalization. The printed donor text is in `foreign_donor`. |
 | `circumstances` | Stated reason the gift was accepted |
 | `source_document` | Federal Register document number |
 | `source_url` | Original PDF URL from the Federal Register manifest |
@@ -129,6 +133,14 @@ Because [`site/index.html`](site/index.html) and [`site/metadata.json`](site/met
 | `additional_sources` | Other document and page references, including official corrections. A list in JSON, encoded as JSON text in SQLite and CSV. |
 
 Open `source_url` with `#page=<source_page>` appended to jump to the page in a compatible PDF viewer. For the 2005–2007 annual reports, the page references come from PDF table rows. Other historical references were matched to local PDF text and extraction order. New extractions capture page numbers directly.
+
+### Comparing gifts
+
+Use `--gift-type travel` or `--gift-type tangible` with `stats`, `search`, `top-countries`, `top-recipients`, `valuable`, `categories` and `export`. Omitting the option includes both types. Datasette also offers a gift type facet.
+
+[Classification rules](src/foreign_gifts/normalization.py) recognize explicit travel labels and expenses such as airfare, hotel stays and transportation. A travel clock or a photograph of a trip stays in the tangible category. Unrecognized descriptions default to tangible, so check the source pages for ambiguous cases.
+
+The country crosswalk combines known aliases such as UAE and United Arab Emirates. Unknown and joint labels such as “France; Germany” have no single normalized country. Counts describe distinct labels, including some territories and international organizations. Recipient rankings group matching names across titles and omit anonymous or blank names. Names can still vary in spelling or refer to different people.
 
 ### Repeated reports and corrections
 
@@ -148,7 +160,8 @@ The backfill preserves shared donor and recipient information across page breaks
 
 ```bash
 uv run gifts stats
-uv run gifts search --keyword painting --country France
+uv run gifts stats --gift-type travel
+uv run gifts search --keyword painting --country France --gift-type tangible
 uv run gifts search --min-value 5000 --recipient Biden
 uv run gifts top-countries --limit 20
 uv run gifts top-recipients --limit 15

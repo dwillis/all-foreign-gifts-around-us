@@ -15,7 +15,11 @@ The project includes powerful tools to extract meaning and insights from the for
 
 ---
 
-## 1. Statistical Analysis (`src/utils/analyzer.py`)
+## 1. Statistical Analysis (`src/foreign_gifts/analysis/analyzer.py`)
+
+Choose `gift_type="travel"` or `gift_type="tangible"` in the Python methods below for summaries, rankings, searches, most valuable gifts and categories. Both types are included by default. For example, `uv run gifts top-countries --gift-type travel` ranks donors by reported travel gifts.
+
+Country rankings use the standardized `donor_country`. Search matches both that label and `donor_country_raw`. Recipient rankings exclude blank and anonymous names, group names across titles without regard to case, and standardize the comma before Jr. and Sr. Counts are by name and may include institutions. Year filters include incomplete dates when the year is known.
 
 The `GiftsAnalyzer` class provides comprehensive statistical analysis capabilities.
 

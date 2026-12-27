@@ -1,7 +1,7 @@
 [project]
 name = "all-foreign-gifts-around-us"
 version = "0.1.0"
-description = "Structured data and a browsable dataset of tangible gifts given to U.S. federal employees by foreign governments, extracted from Federal Register notices."
+description = "Structured data and a browsable dataset of tangible gifts and travel provided to U.S. federal employees by foreign governments, extracted from Federal Register notices."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.13"

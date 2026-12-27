@@ -18,13 +18,15 @@ fetch -> download -> extract -> combine -> enrich -> anonymize -> build-db
 | `anonymize` | `data/interim/enriched.json` | (modifies in place) | No |
 | `build-db` | `data/interim/enriched.json` | `data/gifts.db`, `data/gifts.csv`, `data/gifts.json` | No |
 
-Everything under `data/raw/` and `data/interim/` is gitignored and fully regenerable; only the three files `build-db` produces are committed.
+The project keeps local caches under `data/raw/` and `data/interim/`. Commit the three exports and both refreshed site files together.
 
 ## Running the whole pipeline
 
 ```bash
 uv run gifts pipeline all --model claude-haiku-4.5
 ```
+
+The full pipeline accepts the same enrichment controls as `pipeline enrich`. Use `--workers 6` for six concurrent requests or `--batch` for a Claude batch. The batch option checks model compatibility before fetching notices. The worker limit applies only to individual enrichment calls. PDF extraction continues page by page. To resume an outstanding batch, rerun with `--batch`.
 
 ## Running stage by stage
 
@@ -111,6 +113,8 @@ uv run gifts pipeline build-db
 ```
 
 Writes `data/gifts.db` (with FTS5 full-text search enabled on the description/name/donor fields), `data/gifts.csv`, and `data/gifts.json`.
+
+The build derives `gift_type` and standardizes `donor_country` using [the classification rules and country crosswalk](../src/foreign_gifts/normalization.py). It keeps the original country label in `donor_country_raw`. To update these fields after changing the rules, rerun `build-db` from the enriched cache. The default output paths also refresh `site/index.html` and `site/metadata.json`. Custom output paths and previews leave the site untouched.
 
 Run `uv run gifts pipeline build-db --check-only` to preview the rebuild without writing SQLite, CSV or JSON exports. Both modes write `data/interim/enriched.quality.json` beside the input. The report compares the prior SQLite snapshot with the proposed records by year, total value, missing dates and values, and notice coverage including secondary citations. Each gift counts once per notice it cites. On a first build the baseline is empty.
 

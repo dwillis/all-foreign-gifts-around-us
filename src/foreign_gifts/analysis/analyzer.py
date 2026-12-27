@@ -4,12 +4,37 @@ Provides statistical analysis, insights, and trend detection.
 """
 
 import sqlite3
-import sqlite_utils
-from typing import Dict, List, Any, Optional, Tuple
-from collections import defaultdict, Counter
-from datetime import datetime
-import json
+from collections import defaultdict
 from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import sqlite_utils
+
+from foreign_gifts.normalization import normalize_country
+
+
+# Use the same name and eligibility rules in rankings, counts and charts.
+RECIPIENT = "replace(replace(trim(recipient_name), ', Jr.', ' Jr.'), ', Sr.', ' Sr.') COLLATE NOCASE"
+NAMED = """lower(trim(recipient_name)) NOT IN (
+    '', 'unknown', 'n/a', 'anonymous', 'withheld', 'an agency employee',
+    'agency employee', 'not specified', 'not provided', 'redacted'
+) AND recipient_name NOT LIKE '%7342%'"""
+TYPE_FILTER = "(:gift_type IS NULL OR gift_type = :gift_type)"
+
+
+def recipient_rankings(db, limit: int, gift_type: str | None = None):
+    """Count each named recipient across titles, retaining distinct titles."""
+    return db.execute(f"""
+        SELECT {RECIPIENT} AS name,
+               group_concat(DISTINCT nullif(trim(recipient_title), '')) AS title,
+               COUNT(*) AS gift_count, round(sum(estimated_value), 2) AS total_value,
+               round(avg(estimated_value), 2) AS avg_value
+        FROM gifts
+        WHERE {NAMED} AND {TYPE_FILTER}
+        GROUP BY {RECIPIENT}
+        ORDER BY gift_count DESC, name
+        LIMIT :limit
+    """, {"limit": limit, "gift_type": gift_type})
 
 
 class GiftsAnalyzer:
@@ -26,119 +51,40 @@ class GiftsAnalyzer:
         self.db.conn.row_factory = sqlite3.Row
         self.gifts_table = self.db["gifts"]
 
-    def get_summary_statistics(self) -> Dict[str, Any]:
-        """
-        Get overall summary statistics.
+    def get_summary_statistics(self, gift_type: str | None = None) -> Dict[str, Any]:
+        """Return totals and counts of distinct country labels and named recipients."""
+        row = self.db.execute(f"""
+            SELECT COUNT(*) AS total_gifts,
+                   COUNT(estimated_value) AS gifts_with_value,
+                   COUNT(*) - COUNT(estimated_value) AS gifts_without_value,
+                   round(avg(estimated_value), 2) AS average_value,
+                   min(estimated_value) AS min_value,
+                   max(estimated_value) AS max_value,
+                   round(sum(estimated_value), 2) AS total_value,
+                   COUNT(DISTINCT donor_country) AS unique_countries,
+                   COUNT(DISTINCT (CASE WHEN {NAMED} THEN {RECIPIENT} END) COLLATE NOCASE) AS unique_recipients
+            FROM gifts WHERE {TYPE_FILTER}
+        """, {"gift_type": gift_type}).fetchone()
+        return dict(row)
 
-        Returns:
-            Dictionary with key statistics
-        """
-        total_gifts = self.gifts_table.count
-
-        # Value statistics
-        value_query = """
-            SELECT
-                COUNT(estimated_value) as count_with_value,
-                AVG(estimated_value) as avg_value,
-                MIN(estimated_value) as min_value,
-                MAX(estimated_value) as max_value,
-                SUM(estimated_value) as total_value
+    def get_top_donor_countries(self, limit: int = 20, gift_type: str | None = None) -> List[Dict[str, Any]]:
+        """Rank normalized donor country labels by gift count."""
+        rows = self.db.execute(f"""
+            SELECT donor_country AS country, COUNT(*) AS gift_count,
+                   round(sum(estimated_value), 2) AS total_value, round(avg(estimated_value), 2) AS avg_value
             FROM gifts
-            WHERE estimated_value IS NOT NULL
-        """
-        value_stats = list(self.db.execute(value_query))[0]
-
-        # Country statistics
-        country_count = len(list(self.db.execute(
-            "SELECT DISTINCT donor_country FROM gifts WHERE donor_country IS NOT NULL"
-        )))
-
-        # Recipient statistics
-        recipient_count = len(list(self.db.execute(
-            "SELECT DISTINCT recipient_name FROM gifts WHERE recipient_name IS NOT NULL"
-        )))
-
-        return {
-            "total_gifts": total_gifts,
-            "gifts_with_value": value_stats["count_with_value"],
-            "gifts_without_value": total_gifts - value_stats["count_with_value"],
-            "average_value": round(value_stats["avg_value"], 2) if value_stats["avg_value"] else None,
-            "min_value": value_stats["min_value"],
-            "max_value": value_stats["max_value"],
-            "total_value": round(value_stats["total_value"], 2) if value_stats["total_value"] else None,
-            "unique_countries": country_count,
-            "unique_recipients": recipient_count
-        }
-
-    def get_top_donor_countries(self, limit: int = 20) -> List[Dict[str, Any]]:
-        """
-        Get countries that have given the most gifts.
-
-        Args:
-            limit: Number of countries to return
-
-        Returns:
-            List of dicts with country, count, and total_value
-        """
-        query = f"""
-            SELECT
-                donor_country,
-                COUNT(*) as gift_count,
-                SUM(estimated_value) as total_value,
-                AVG(estimated_value) as avg_value
-            FROM gifts
-            WHERE donor_country IS NOT NULL
+            WHERE donor_country IS NOT NULL AND {TYPE_FILTER}
             GROUP BY donor_country
-            ORDER BY gift_count DESC
-            LIMIT {limit}
-        """
+            ORDER BY gift_count DESC, country
+            LIMIT :limit
+        """, {"limit": limit, "gift_type": gift_type})
+        return [dict(row) for row in rows]
 
-        results = []
-        for row in self.db.execute(query):
-            results.append({
-                "country": row["donor_country"],
-                "gift_count": row["gift_count"],
-                "total_value": round(row["total_value"], 2) if row["total_value"] else None,
-                "avg_value": round(row["avg_value"], 2) if row["avg_value"] else None
-            })
-        return results
+    def get_top_recipients(self, limit: int = 20, gift_type: str | None = None) -> List[Dict[str, Any]]:
+        """Rank named recipients across titles, excluding anonymous placeholders."""
+        return [dict(row) for row in recipient_rankings(self.db, limit, gift_type)]
 
-    def get_top_recipients(self, limit: int = 20) -> List[Dict[str, Any]]:
-        """
-        Get recipients who have received the most gifts.
-
-        Args:
-            limit: Number of recipients to return
-
-        Returns:
-            List of dicts with recipient info
-        """
-        query = f"""
-            SELECT
-                recipient_name,
-                recipient_title,
-                COUNT(*) as gift_count,
-                SUM(estimated_value) as total_value,
-                AVG(estimated_value) as avg_value
-            FROM gifts
-            WHERE recipient_name IS NOT NULL
-            GROUP BY recipient_name, recipient_title
-            ORDER BY gift_count DESC
-            LIMIT {limit}
-        """
-
-        results = []
-        for row in self.db.execute(query):
-            results.append({
-                "name": row["recipient_name"],
-                "title": row["recipient_title"],
-                "gift_count": row["gift_count"],
-                "total_value": round(row["total_value"], 2) if row["total_value"] else None,
-                "avg_value": round(row["avg_value"], 2) if row["avg_value"] else None
-            })
-        return results
-
-    def get_most_valuable_gifts(self, limit: int = 10) -> List[Dict[str, Any]]:
+    def get_most_valuable_gifts(self, limit: int = 10, gift_type: str | None = None) -> List[Dict[str, Any]]:
         """
         Get the most valuable gifts by estimated value.
 
@@ -155,17 +101,18 @@ class GiftsAnalyzer:
                 donor_name,
                 donor_country,
                 gift_description,
+                gift_type,
                 estimated_value,
                 received,
                 disposition
             FROM gifts
-            WHERE estimated_value IS NOT NULL
+            WHERE estimated_value IS NOT NULL AND {TYPE_FILTER}
             ORDER BY estimated_value DESC
-            LIMIT {limit}
+            LIMIT :limit
         """
 
         results = []
-        for row in self.db.execute(query):
+        for row in self.db.execute(query, {"gift_type": gift_type, "limit": limit}):
             results.append(dict(row))
         return results
 
@@ -178,7 +125,7 @@ class GiftsAnalyzer:
         """
         query = """
             SELECT
-                strftime('%Y', received) as year,
+                substr(received, 1, 4) as year,
                 COUNT(*) as gift_count,
                 SUM(estimated_value) as total_value,
                 AVG(estimated_value) as avg_value
@@ -198,7 +145,7 @@ class GiftsAnalyzer:
                 }
         return results
 
-    def get_gift_categories(self) -> Dict[str, int]:
+    def get_gift_categories(self, gift_type: str | None = None) -> Dict[str, int]:
         """
         Categorize gifts by type based on description keywords.
 
@@ -226,7 +173,10 @@ class GiftsAnalyzer:
         category_counts = defaultdict(int)
         other_count = 0
 
-        for gift in self.gifts_table.rows:
+        for gift in self.db.execute(f"SELECT gift_type, gift_description FROM gifts WHERE {TYPE_FILTER}", {"gift_type": gift_type}):
+            if gift["gift_type"] == "travel":
+                category_counts["travel"] += 1
+                continue
             description = gift["gift_description"].lower() if gift["gift_description"] else ""
             categorized = False
 
@@ -315,7 +265,8 @@ class GiftsAnalyzer:
         recipient: Optional[str] = None,
         min_value: Optional[float] = None,
         max_value: Optional[float] = None,
-        year: Optional[str] = None
+        year: Optional[str] = None,
+        gift_type: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         """
         Search for gifts with various filters.
@@ -327,6 +278,7 @@ class GiftsAnalyzer:
             min_value: Minimum estimated value
             max_value: Maximum estimated value
             year: Filter by year received
+            gift_type: Limit to travel or tangible gifts
 
         Returns:
             List of matching gifts
@@ -334,13 +286,18 @@ class GiftsAnalyzer:
         conditions = []
         params = {}
 
+        if gift_type:
+            conditions.append("gift_type = :gift_type")
+            params["gift_type"] = gift_type
+
         if keyword:
             conditions.append("gift_description LIKE :keyword")
             params["keyword"] = f"%{keyword}%"
 
         if country:
-            conditions.append("donor_country LIKE :country")
-            params["country"] = f"%{country}%"
+            conditions.append("(donor_country LIKE :country OR donor_country_raw LIKE :raw_country)")
+            params["country"] = f"%{normalize_country(country) or country}%"
+            params["raw_country"] = f"%{country}%"
 
         if recipient:
             conditions.append("recipient_name LIKE :recipient")
@@ -355,7 +312,7 @@ class GiftsAnalyzer:
             params["max_value"] = max_value
 
         if year:
-            conditions.append("strftime('%Y', received) = :year")
+            conditions.append("substr(received, 1, 4) = :year")
             params["year"] = year
 
         where_clause = " AND ".join(conditions) if conditions else "1=1"
@@ -390,15 +347,15 @@ class GiftsAnalyzer:
         report.append("SUMMARY STATISTICS")
         report.append("-" * 80)
         report.append(f"Total Gifts: {stats['total_gifts']:,}")
-        report.append(f"Gifts with Value Data: {stats['gifts_with_value']:,} ({stats['gifts_with_value']/stats['total_gifts']*100:.1f}%)")
+        report.append(f"Gifts with Value Data: {stats['gifts_with_value']:,} ({stats['gifts_with_value']/max(stats['total_gifts'], 1)*100:.1f}%)")
         if stats['total_value']:
             report.append(f"Total Value: ${stats['total_value']:,.2f}")
         if stats['average_value']:
             report.append(f"Average Value: ${stats['average_value']:,.2f}")
         if stats['max_value']:
             report.append(f"Most Valuable Gift: ${stats['max_value']:,.2f}")
-        report.append(f"Unique Donor Countries: {stats['unique_countries']}")
-        report.append(f"Unique Recipients: {stats['unique_recipients']}")
+        report.append(f"Distinct Donor Country Labels: {stats['unique_countries']}")
+        report.append(f"Distinct Named Recipients: {stats['unique_recipients']}")
         report.append("")
 
         # Top donor countries

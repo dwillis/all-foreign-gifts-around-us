@@ -184,3 +184,15 @@ def test_no_blank_successes_in_batch_checkpoint(batches, paths, monkeypatch):
     results = {}
     enrich_module._run_batch([("donor", "Donor 0")], results, checkpoint, paths[2], enrich_module.get_model())
     assert not results and not checkpoint.read_text().strip()
+
+
+def test_structured_output_tool_response_is_data_only():
+    payload = {"recipient_name": "Jane Doe", "recipient_title": "Secretary"}
+    tool = NS(type="tool_use", name="output_structured_data", input=payload)
+    message = NS(stop_reason="tool_use", content=[NS(type="thinking"), tool])
+    result = NS(type="succeeded", message=message)
+    assert llm_batch.parse_result(result) == (payload, None)
+    for blocks in ([], [tool, tool], [NS(type="tool_use", name="unexpected", input=payload)]):
+        message.content = blocks
+        details, error = llm_batch.parse_result(result)
+        assert details is None and error

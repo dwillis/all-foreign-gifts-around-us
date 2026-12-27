@@ -70,7 +70,7 @@
 <div class="wrap">
 
   <h1>All Foreign Gifts Around Us</h1>
-  <p class="tagline">Tangible gifts given to U.S. federal employees by foreign governments, extracted from Federal Register notices.</p>
+  <p class="tagline">Tangible gifts and travel provided to U.S. federal employees by foreign governments, extracted from Federal Register notices.</p>
 
   <p>
     U.S. law requires federal employees to report gifts of more than minimal value received
@@ -81,10 +81,13 @@
   </p>
 
   <div class="stats" id="stats">
-    <div class="stat"><span class="n">7,956</span><span class="l">gifts</span></div>
-    <div class="stat"><span class="n">2005&ndash;2024</span><span class="l">calendar years</span></div>
-    <div class="stat"><span class="n">252</span><span class="l">donor country labels</span></div>
+    <div class="stat"><span class="n" data-stat="total">7,956</span><span class="l">gifts</span></div>
+    <div class="stat"><span class="n" data-stat="years">2005–2024</span><span class="l">calendar years</span></div>
+    <div class="stat"><span class="n" data-stat="countries">181</span><span class="l">donor country labels</span></div>
   </div>
+
+  <p>The dataset includes <strong data-stat="tangible">6,893</strong> tangible gifts and
+    <strong data-stat="travel">1,063</strong> gifts of travel. Filter by <code>gift_type</code> in the explorer.</p>
 
   <h2>Explore the data</h2>
   <p>
@@ -108,13 +111,15 @@
     <tr><td><code>recipient_name</code></td><td>Recipient name, honorifics removed.</td></tr>
     <tr><td><code>recipient_title</code></td><td>Recipient's official title.</td></tr>
     <tr><td><code>gift_description</code></td><td>Description of the gift.</td></tr>
+    <tr><td><code>gift_type</code></td><td>Travel or tangible, inferred from the description. Travel includes transportation and lodging.</td></tr>
     <tr><td><code>received</code></td><td>Date received. Partial dates retain the reported year or month.</td></tr>
     <tr><td><code>estimated_value</code></td><td>Estimated value in USD. Null where the source gave a non-numeric value.</td></tr>
     <tr><td><code>disposition</code></td><td>What happened to the gift (e.g. "Transferred to NARA").</td></tr>
     <tr><td><code>foreign_donor</code></td><td>Donor's full name, title, and country, as printed.</td></tr>
     <tr><td><code>donor_name</code></td><td>Donor name, honorifics removed.</td></tr>
     <tr><td><code>donor_title</code></td><td>Donor's official title.</td></tr>
-    <tr><td><code>donor_country</code></td><td>Donor's country.</td></tr>
+    <tr><td><code>donor_country</code></td><td>Standardized donor country or entity label for grouping.</td></tr>
+    <tr><td><code>donor_country_raw</code></td><td>Original country label from enrichment, before normalization.</td></tr>
     <tr><td><code>circumstances</code></td><td>Stated reason the gift was accepted rather than declined.</td></tr>
     <tr><td><code>source_document</code></td><td>Federal Register document number.</td></tr>
     <tr><td><code>source_url</code></td><td>Link to the original PDF.</td></tr>
@@ -127,7 +132,7 @@
     <li>Some presidential administrations report more promptly and completely than others; gaps in a given year likely reflect reporting delays, not an absence of gifts.</li>
     <li>Values recorded as ranges (e.g. "$1,000&ndash;$1,500") resolve to the low end; vague values ("Unknown", "In appraisal process") are left blank.</li>
     <li>Donor and recipient names/titles/countries are parsed out of free text by an LLM and may occasionally misparse unusual formatting.</li>
-    <li>When the recipient is an anonymous "Agency Employee," donor details are blanked to preserve that anonymity.</li>
+    <li>When the recipient is an anonymous "Agency Employee," structured donor fields are blank. The printed donor text remains searchable.</li>
   </ul>
 
   <h2>Code</h2>

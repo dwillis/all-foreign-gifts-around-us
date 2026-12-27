@@ -54,6 +54,13 @@ def parse_result(result) -> tuple[dict | None, str | None]:
         return None, f"{error.type}: {error.message}"
     if result.type != "succeeded":
         return None, result.type  # canceled or expired
+    if result.message.stop_reason == "tool_use":
+        # llm-anthropic implements schema responses via a forced tool on
+        # models without native structured output. Never execute a tool here.
+        calls = [block for block in result.message.content if block.type == "tool_use"]
+        if len(calls) != 1 or calls[0].name != "output_structured_data" or not isinstance(calls[0].input, dict):
+            return None, "unexpected structured response"
+        return calls[0].input, None
     if result.message.stop_reason != "end_turn":
         return None, f"stopped early: {result.message.stop_reason}"
     text = "".join(block.text for block in result.message.content if block.type == "text")

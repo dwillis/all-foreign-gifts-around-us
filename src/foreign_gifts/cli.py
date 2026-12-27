@@ -2,6 +2,7 @@
 the extraction pipeline that rebuilds data/gifts.db from Federal Register PDFs.
 """
 
+import csv
 import json
 from pathlib import Path
 
@@ -17,6 +18,8 @@ except ImportError:
     HAS_MATPLOTLIB = False
 
 DEFAULT_DB = "data/gifts.db"
+gift_type_option = click.option("--gift-type", type=click.Choice(["tangible", "travel"]),
+                                help="Restrict results to tangible gifts or travel.")
 
 
 @click.group()
@@ -48,9 +51,10 @@ def analyze(ctx, output):
 @click.option("--min-value", type=float, help="Minimum value")
 @click.option("--max-value", type=float, help="Maximum value")
 @click.option("--year", help="Filter by year")
+@gift_type_option
 @click.option("--limit", type=int, default=10, show_default=True, help="Max results")
 @click.pass_context
-def search(ctx, keyword, country, recipient, min_value, max_value, year, limit):
+def search(ctx, keyword, country, recipient, min_value, max_value, year, gift_type, limit):
     """Search for gifts."""
     analyzer = GiftsAnalyzer(ctx.obj["database"])
     results = analyzer.search_gifts(
@@ -60,11 +64,12 @@ def search(ctx, keyword, country, recipient, min_value, max_value, year, limit):
         min_value=min_value,
         max_value=max_value,
         year=year,
+        gift_type=gift_type,
     )
 
     click.echo(f"Found {len(results)} matching gifts:\n")
     for i, gift in enumerate(results[:limit], 1):
-        click.echo(f"{i}. {gift['gift_description'][:80]}")
+        click.echo(f"{i}. [{gift['gift_type']}] {gift['gift_description'][:80]}")
         click.echo(f"   From: {gift['donor_name']} ({gift['donor_country']})")
         click.echo(f"   To: {gift['recipient_name']}")
         if gift["estimated_value"]:
@@ -73,11 +78,12 @@ def search(ctx, keyword, country, recipient, min_value, max_value, year, limit):
 
 
 @cli.command()
+@gift_type_option
 @click.pass_context
-def stats(ctx):
+def stats(ctx, gift_type):
     """Show summary statistics."""
     analyzer = GiftsAnalyzer(ctx.obj["database"])
-    s = analyzer.get_summary_statistics()
+    s = analyzer.get_summary_statistics(gift_type)
 
     click.echo("\n" + "=" * 60)
     click.echo("FOREIGN GIFTS SUMMARY STATISTICS")
@@ -85,24 +91,25 @@ def stats(ctx):
     click.echo(f"\nTotal Gifts: {s['total_gifts']:,}")
     click.echo(
         f"Gifts with Value Data: {s['gifts_with_value']:,} "
-        f"({s['gifts_with_value'] / s['total_gifts'] * 100:.1f}%)"
+        f"({s['gifts_with_value'] / max(s['total_gifts'], 1) * 100:.1f}%)"
     )
     if s["total_value"]:
         click.echo(f"\nTotal Value: ${s['total_value']:,.2f}")
         click.echo(f"Average Value: ${s['average_value']:,.2f}")
         click.echo(f"Min Value: ${s['min_value']:,.2f}")
         click.echo(f"Max Value: ${s['max_value']:,.2f}")
-    click.echo(f"\nUnique Donor Countries: {s['unique_countries']}")
-    click.echo(f"Unique Recipients: {s['unique_recipients']}\n")
+    click.echo(f"\nDistinct Donor Country Labels: {s['unique_countries']}")
+    click.echo(f"Distinct Named Recipients: {s['unique_recipients']}\n")
 
 
 @cli.command("top-countries")
+@gift_type_option
 @click.option("--limit", type=int, default=10, show_default=True)
 @click.pass_context
-def top_countries(ctx, limit):
+def top_countries(ctx, limit, gift_type):
     """Show top donor countries."""
     analyzer = GiftsAnalyzer(ctx.obj["database"])
-    countries = analyzer.get_top_donor_countries(limit)
+    countries = analyzer.get_top_donor_countries(limit, gift_type)
 
     click.echo(f"\nTop {limit} Donor Countries:")
     click.echo("=" * 70)
@@ -114,12 +121,13 @@ def top_countries(ctx, limit):
 
 
 @cli.command("top-recipients")
+@gift_type_option
 @click.option("--limit", type=int, default=10, show_default=True)
 @click.pass_context
-def top_recipients(ctx, limit):
+def top_recipients(ctx, limit, gift_type):
     """Show top gift recipients."""
     analyzer = GiftsAnalyzer(ctx.obj["database"])
-    recipients = analyzer.get_top_recipients(limit)
+    recipients = analyzer.get_top_recipients(limit, gift_type)
 
     click.echo(f"\nTop {limit} Gift Recipients:")
     click.echo("=" * 80)
@@ -131,12 +139,13 @@ def top_recipients(ctx, limit):
 
 
 @cli.command()
+@gift_type_option
 @click.option("--limit", type=int, default=10, show_default=True)
 @click.pass_context
-def valuable(ctx, limit):
+def valuable(ctx, limit, gift_type):
     """Show the most valuable gifts."""
     analyzer = GiftsAnalyzer(ctx.obj["database"])
-    gifts = analyzer.get_most_valuable_gifts(limit)
+    gifts = analyzer.get_most_valuable_gifts(limit, gift_type)
 
     click.echo(f"\n{limit} Most Valuable Gifts:")
     click.echo("=" * 80)
@@ -149,11 +158,12 @@ def valuable(ctx, limit):
 
 
 @cli.command()
+@gift_type_option
 @click.pass_context
-def categories(ctx):
+def categories(ctx, gift_type):
     """Show gift categories."""
     analyzer = GiftsAnalyzer(ctx.obj["database"])
-    cats = analyzer.get_gift_categories()
+    cats = analyzer.get_gift_categories(gift_type)
 
     click.echo("\nGift Categories:")
     click.echo("=" * 50)
@@ -186,22 +196,29 @@ def classify(description):
 
 @cli.command()
 @click.option("--format", "fmt", type=click.Choice(["csv", "json", "jsonl"]), default="csv", show_default=True)
+@gift_type_option
 @click.option("--output", required=True, help="Output file path")
 @click.pass_context
-def export(ctx, fmt, output):
+def export(ctx, fmt, gift_type, output):
     """Export data to CSV, JSON, or JSON Lines."""
     db = sqlite_utils.Database(ctx.obj["database"])
     output_path = Path(output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
+    table = db["gifts"]
+    rows = table.rows_where("gift_type = ?", [gift_type], order_by="id") if gift_type else table.rows_where(order_by="id")
+    if fmt != "csv":
+        rows = ({**row, "additional_sources": json.loads(row["additional_sources"])} for row in rows)
     if fmt == "csv":
-        with open(output_path, "w") as f:
-            db["gifts"].rows_where(order_by="id").write_csv(f)
+        with open(output_path, "w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=table.columns_dict)
+            writer.writeheader()
+            writer.writerows(rows)
     elif fmt == "json":
-        output_path.write_text(json.dumps(list(db["gifts"].rows), indent=2))
+        output_path.write_text(json.dumps(list(rows), indent=2))
     elif fmt == "jsonl":
         with open(output_path, "w") as f:
-            for row in db["gifts"].rows:
+            for row in rows:
                 f.write(json.dumps(row) + "\n")
 
     click.echo(f"Exported to {fmt.upper()}: {output_path}")
@@ -333,7 +350,10 @@ def pipeline_build_db(input_path, db_path, csv_path, json_path, check_only, allo
 
 @pipeline.command("all")
 @click.option("--model", default=None, help="llm model ID for extraction and enrichment")
-def pipeline_all(model):
+@click.option("--workers", default=3, show_default=True, type=click.IntRange(min=1),
+              help="Concurrent enrichment calls when not using --batch.")
+@click.option("--batch", is_flag=True, help="Use Claude batches for enrichment only.")
+def pipeline_all(model, workers, batch):
     """Run the full pipeline end to end: fetch, download, extract, combine, enrich, anonymize, build-db."""
     from foreign_gifts.pipeline.anonymize import anonymize
     from foreign_gifts.pipeline.combine import combine
@@ -342,6 +362,13 @@ def pipeline_all(model):
     from foreign_gifts.pipeline.extract import extract_directory_or_file
     from foreign_gifts.pipeline.fetch import save_documents
     from foreign_gifts.pipeline.pdfs import download_pdfs
+
+    if batch:
+        # Check compatibility before the separate, potentially paid PDF calls.
+        from foreign_gifts.llm_batch import require_claude
+        from foreign_gifts.llm_client import get_model
+
+        require_claude(get_model(model))
 
     click.echo("1/7 Fetching Federal Register metadata...")
     save_documents()
@@ -352,7 +379,7 @@ def pipeline_all(model):
     click.echo("4/7 Combining and deduplicating...")
     combine()
     click.echo("5/7 Enriching donor/recipient details...")
-    enrich(model_id=model)
+    enrich(model_id=model, workers=workers, batch=batch)
     click.echo("6/7 Anonymizing agency employees...")
     anonymize()
     click.echo("7/7 Building database and exports...")

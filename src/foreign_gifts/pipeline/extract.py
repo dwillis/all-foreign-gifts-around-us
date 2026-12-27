@@ -24,6 +24,7 @@ from foreign_gifts.pipeline.pdfs import DEFAULT_METADATA, pdf_sources
 SYSTEM_PROMPT = (
     "You are extracting foreign gift records from a U.S. Federal Register notice. "
     "Extract ALL tangible gifts and gifts of travel regardless of recipient title. "
+    "Prefix the description of travel expenses with 'TRAVEL: ' even when only the table heading identifies travel. "
     "Dates must be in yyyy-mm-dd format. "
     "estimated_value must be a numeric dollar amount only — no dollar sign, no commas (e.g. '1200.00'). "
     "If a field is absent from the text, use an empty string. "

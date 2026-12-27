@@ -49,6 +49,7 @@ def summarize(rows: list[dict], *, issues: dict[str, list[int]] | None = None) -
         documents.update({r["source_document"] for r in [row, *refs] if r["source_document"]})
     return {
         "records": len(rows),
+        "by_gift_type": dict(Counter(row.get("gift_type") or "unclassified" for row in rows)),
         "value_usd": round(sum(row["estimated_value"] or 0 for row in rows), 2),
         "missing_dates": sum(not row["received"] for row in rows),
         "missing_values": sum(row["estimated_value"] is None for row in rows),

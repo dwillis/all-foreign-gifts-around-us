@@ -11,8 +11,10 @@ from pathlib import Path
 import click
 import sqlite_utils
 
+from foreign_gifts.normalization import gift_type, normalize_country
 from foreign_gifts.pipeline.anonymize import anonymous_employee, is_withheld
 from foreign_gifts.pipeline.quality import compare
+from foreign_gifts.pipeline.site import render_site
 
 FTS_COLUMNS = ["gift_description", "foreign_donor", "name_and_title", "recipient_name"]
 
@@ -24,6 +26,7 @@ SCHEMA = {
     "id": int,
     "name_and_title": str,
     "gift_description": str,
+    "gift_type": str,
     "received": str,
     "estimated_value": float,
     "disposition": str,
@@ -32,6 +35,7 @@ SCHEMA = {
     "donor_name": str,
     "donor_title": str,
     "donor_country": str,
+    "donor_country_raw": str,
     "recipient_name": str,
     "recipient_title": str,
     "source_document": str,
@@ -85,7 +89,7 @@ def _build_row(record: dict, idx: int) -> dict:
 
     donor_name = record.get("donor_name") or ""
     donor_title = record.get("donor_title") or ""
-    donor_country = record.get("donor_country") or None
+    donor_country = record.get("donor_country_raw", record.get("donor_country")) or None
 
     if anonymous_employee(record) or is_withheld(record.get("foreign_donor") or ""):
         donor_name, donor_title, donor_country = "", "", None
@@ -96,6 +100,7 @@ def _build_row(record: dict, idx: int) -> dict:
         "id": idx,
         "name_and_title": record.get("name_and_title", ""),
         "gift_description": record.get("gift_description", ""),
+        "gift_type": gift_type(record.get("gift_description") or ""),
         "received": record.get("received", ""),
         "estimated_value": _parse_value(record.get("estimated_value")),
         "disposition": disposition,
@@ -103,7 +108,8 @@ def _build_row(record: dict, idx: int) -> dict:
         "circumstances": record.get("circumstances", ""),
         "donor_name": donor_name,
         "donor_title": donor_title,
-        "donor_country": donor_country,
+        "donor_country": normalize_country(donor_country, record.get("foreign_donor") or ""),
+        "donor_country_raw": donor_country,
         "recipient_name": record.get("recipient_name", ""),
         "recipient_title": record.get("recipient_title", ""),
         "source_document": record.get("source_document"),
@@ -193,6 +199,10 @@ def build_database(
     report_path.write_text(json.dumps(report, indent=2))
     click.echo(f"Quality report written to {report_path}")
     _check_coverage(report, allow_coverage_loss)
+    # Custom builds for analysis or tests must not change the public site.
+    outputs = [Path(p).resolve() for p in (db_path, csv_path, json_path)]
+    release = [Path(f"data/gifts.{ext}").resolve() for ext in ("db", "csv", "json")]
+    site_files = render_site(rows, Path("site")) if outputs == release else {}
     if check_only:
         return str(report_path)
 
@@ -219,4 +229,6 @@ def build_database(
         for row in rows:
             writer.writerow({**row, "additional_sources": json.dumps(row["additional_sources"])})
 
+    for path, content in site_files.items():
+        path.write_text(content)
     return db_path

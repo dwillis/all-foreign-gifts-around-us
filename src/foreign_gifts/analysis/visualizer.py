@@ -7,6 +7,10 @@ from typing import List, Dict, Any, Optional, Tuple
 import sqlite3
 import sqlite_utils
 from pathlib import Path
+from collections import Counter
+
+from foreign_gifts.analysis.analyzer import NAMED, RECIPIENT, recipient_rankings
+from foreign_gifts.analysis.enrichment import DataEnricher
 
 # Optional imports - gracefully handle if not available
 try:
@@ -163,7 +167,7 @@ class GiftsVisualizer:
         """
         query = """
             SELECT
-                strftime('%Y', received) as year,
+                substr(received, 1, 4) as year,
                 COUNT(*) as count
             FROM gifts
             WHERE received IS NOT NULL
@@ -213,40 +217,7 @@ class GiftsVisualizer:
         Returns:
             Path where figure was saved
         """
-        # This requires enriched data with regions
-        # For now, we'll approximate by grouping known countries
-
-        regions = {
-            "Europe": ["France", "Germany", "Italy", "United Kingdom", "Spain", "Poland",
-                      "Netherlands", "Belgium", "Sweden", "Norway", "Denmark", "Ireland",
-                      "Greece", "Portugal", "Austria", "Switzerland", "Finland"],
-            "Middle East": ["Saudi Arabia", "UAE", "Qatar", "Kuwait", "Bahrain", "Oman",
-                           "Israel", "Turkey", "Jordan", "Iraq", "Iran", "Lebanon"],
-            "Asia": ["China", "Japan", "India", "South Korea", "Singapore", "Thailand",
-                    "Vietnam", "Indonesia", "Malaysia", "Philippines", "Taiwan"],
-            "Americas": ["Canada", "Mexico", "Brazil", "Argentina", "Chile", "Colombia",
-                        "Peru", "Costa Rica", "Panama"],
-            "Africa": ["Egypt", "South Africa", "Nigeria", "Kenya", "Ghana", "Morocco",
-                      "Ethiopia", "Tanzania"],
-            "Oceania": ["Australia", "New Zealand"]
-        }
-
-        region_counts = {region: 0 for region in regions.keys()}
-        region_counts["Other"] = 0
-
-        for row in self.db.execute("SELECT donor_country FROM gifts WHERE donor_country IS NOT NULL"):
-            country = row["donor_country"]
-            categorized = False
-            for region, countries in regions.items():
-                if any(c in country for c in countries):
-                    region_counts[region] += 1
-                    categorized = True
-                    break
-            if not categorized:
-                region_counts["Other"] += 1
-
-        # Remove regions with 0 gifts
-        region_counts = {k: v for k, v in region_counts.items() if v > 0}
+        region_counts = self._region_counts()
 
         fig, ax = plt.subplots(figsize=(10, 8))
 
@@ -290,23 +261,9 @@ class GiftsVisualizer:
         Returns:
             Path where figure was saved
         """
-        query = f"""
-            SELECT
-                recipient_name,
-                recipient_title,
-                COUNT(*) as count,
-                SUM(estimated_value) as total_value
-            FROM gifts
-            WHERE recipient_name IS NOT NULL
-            AND recipient_name != ''
-            GROUP BY recipient_name
-            ORDER BY count DESC
-            LIMIT {limit}
-        """
-
-        data = list(self.db.execute(query))
-        names = [row["recipient_name"][:30] for row in data]  # Truncate long names
-        counts = [row["count"] for row in data]
+        data = list(recipient_rankings(self.db, limit))
+        names = [row["name"][:30] for row in data]  # Truncate long names
+        counts = [row["gift_count"] for row in data]
         values = [row["total_value"] if row["total_value"] else 0 for row in data]
 
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(16, 8))
@@ -365,8 +322,8 @@ class GiftsVisualizer:
         Total Value: ${stats['total_value']:,.2f}
         Average Value: ${stats['avg_value']:,.2f}
 
-        Unique Countries: {stats['countries']}
-        Unique Recipients: {stats['recipients']}
+        Country labels: {stats['countries']}
+        Named recipients: {stats['recipients']}
 
         Date Range:
         {stats['date_range']}
@@ -418,9 +375,9 @@ class GiftsVisualizer:
             FROM gifts WHERE donor_country IS NOT NULL
         """))[0]["c"]
 
-        recipients = list(self.db.execute("""
-            SELECT COUNT(DISTINCT recipient_name) as c
-            FROM gifts WHERE recipient_name IS NOT NULL
+        recipients = list(self.db.execute(f"""
+            SELECT COUNT(DISTINCT {RECIPIENT}) as c
+            FROM gifts WHERE {NAMED}
         """))[0]["c"]
 
         date_range = list(self.db.execute("""
@@ -467,7 +424,7 @@ class GiftsVisualizer:
     def _plot_timeline_inline(self, ax):
         """Plot timeline on given axis."""
         query = """
-            SELECT strftime('%Y', received) as year, COUNT(*) as count
+            SELECT substr(received, 1, 4) as year, COUNT(*) as count
             FROM gifts WHERE received IS NOT NULL AND received != ''
             GROUP BY year ORDER BY year
         """
@@ -483,31 +440,29 @@ class GiftsVisualizer:
         ax.grid(True, alpha=0.3)
         plt.setp(ax.xaxis.get_majorticklabels(), rotation=45, ha='right')
 
+    def _region_counts(self):
+        enricher = DataEnricher()
+        counts = Counter()
+        for row in self.db.execute("""
+            SELECT donor_country, COUNT(*) AS n FROM gifts
+            WHERE donor_country IS NOT NULL GROUP BY donor_country ORDER BY donor_country
+        """):
+            info = enricher.get_country_info(row["donor_country"])
+            region = "Middle East" if info["region"] == "Middle East" else info["continent"]
+            counts[region] += row["n"]
+        return counts
+
     def _plot_regions_inline(self, ax):
         """Plot regional distribution on given axis."""
-        # Simplified for dashboard
-        query = """
-            SELECT SUBSTR(donor_country, 1, 1) as region, COUNT(*) as count
-            FROM gifts WHERE donor_country IS NOT NULL
-            GROUP BY region ORDER BY count DESC LIMIT 8
-        """
-        data = list(self.db.execute(query))
-        labels = [f"Region {row['region']}" for row in data]
-        sizes = [row["count"] for row in data]
-
-        ax.pie(sizes, labels=labels, autopct='%1.0f%%', startangle=90)
+        counts = self._region_counts()
+        ax.pie(counts.values(), labels=counts.keys(), autopct='%1.0f%%', startangle=90)
         ax.set_title('Regional Distribution', fontweight='bold')
 
     def _plot_recipients_inline(self, ax, limit=8):
         """Plot top recipients on given axis."""
-        query = f"""
-            SELECT recipient_name, COUNT(*) as count
-            FROM gifts WHERE recipient_name IS NOT NULL AND recipient_name != ''
-            GROUP BY recipient_name ORDER BY count DESC LIMIT {limit}
-        """
-        data = list(self.db.execute(query))
-        names = [row["recipient_name"][:25] for row in data]
-        counts = [row["count"] for row in data]
+        data = list(recipient_rankings(self.db, limit))
+        names = [row["name"][:25] for row in data]
+        counts = [row["gift_count"] for row in data]
 
         ax.barh(names[::-1], counts[::-1], color='#A23B72')
         ax.set_xlabel('Gift Count')

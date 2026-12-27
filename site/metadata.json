@@ -1,6 +1,6 @@
 {
   "title": "All Foreign Gifts Around Us",
-  "description": "Tangible gifts given to U.S. federal employees by foreign governments, extracted from Federal Register notices (calendar years 2005-2024).",
+  "description": "7,956 reported gifts to U.S. federal employees from foreign governments (2005–2024), including 6,893 tangible gifts and 1,063 gifts of travel. Federal Register records with 181 distinct donor country labels.",
   "license": "Public domain (U.S. Government work)",
   "license_url": "https://www.usa.gov/government-works",
   "source": "Federal Register: Office of Protocol, Gifts to Federal Employees From Foreign Government Sources",
@@ -11,7 +11,12 @@
         "gifts": {
           "description": "One row per reported gift. Source text is preserved in name_and_title and foreign_donor; recipient_name/title and donor_name/title/country are parsed out of those fields.",
           "sort_desc": "received",
-          "facets": ["donor_country", "disposition", "recipient_title"],
+          "facets": [
+            "gift_type",
+            "donor_country",
+            "disposition",
+            "recipient_title"
+          ],
           "columns": {
             "id": "Row identifier.",
             "name_and_title": "Recipient's full name and title as printed in the Federal Register notice.",
@@ -24,12 +29,14 @@
             "foreign_donor": "Donor's full name, title, and country as printed in the Federal Register notice.",
             "donor_name": "Donor name, honorifics removed. Blank when the recipient is an anonymous agency employee.",
             "donor_title": "Donor's official title.",
-            "donor_country": "Donor's country.",
+            "donor_country": "Standardized donor country or entity label.",
             "circumstances": "Stated reason the gift was accepted rather than declined.",
             "source_document": "Federal Register document number.",
             "source_url": "Original notice PDF.",
             "source_page": "Page in the PDF, counting from 1.",
-            "additional_sources": "Other document and page references, including official corrections and repeated reports, as JSON."
+            "additional_sources": "Other document and page references, including official corrections and repeated reports, as JSON.",
+            "gift_type": "Travel or tangible, inferred from the gift description.",
+            "donor_country_raw": "Country label from enrichment before normalization."
           }
         }
       },
@@ -43,8 +50,12 @@
           "title": "Gifts by donor country"
         },
         "gifts_by_year": {
-          "sql": "select strftime('%Y', received) as year, count(*) as gift_count, sum(estimated_value) as total_value from gifts where received is not null and received != '' group by year order by year desc",
+          "sql": "select substr(received, 1, 4) as year, count(*) as gift_count, sum(estimated_value) as total_value from gifts where received is not null and received != '' group by year order by year desc",
           "title": "Gifts by year"
+        },
+        "gifts_by_type": {
+          "sql": "select gift_type, count(*) as gift_count, round(sum(estimated_value), 2) as total_value from gifts group by gift_type",
+          "title": "Travel and tangible gifts"
         }
       }
     }

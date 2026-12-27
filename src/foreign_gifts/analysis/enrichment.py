@@ -7,6 +7,8 @@ from typing import Dict, Optional, List, Any
 import re
 from datetime import datetime
 
+from foreign_gifts.normalization import normalize_country
+
 
 # Country metadata - regions, codes, and additional context
 COUNTRY_METADATA = {
@@ -58,7 +60,7 @@ COUNTRY_METADATA = {
     "Jordan": {"region": "Middle East", "code": "JO", "continent": "Asia"},
     "Kazakhstan": {"region": "Central Asia", "code": "KZ", "continent": "Asia"},
     "Kenya": {"region": "East Africa", "code": "KE", "continent": "Africa"},
-    "Korea": {"region": "East Asia", "code": "KR", "continent": "Asia"},
+    "Republic of Korea": {"region": "East Asia", "code": "KR", "continent": "Asia"},
     "South Korea": {"region": "East Asia", "code": "KR", "continent": "Asia"},
     "Kuwait": {"region": "Middle East", "code": "KW", "continent": "Asia"},
     "Latvia": {"region": "Northern Europe", "code": "LV", "continent": "Europe"},
@@ -175,18 +177,9 @@ class DataEnricher:
         Returns:
             Dictionary with region, code, and continent
         """
-        # Try exact match first
-        if country_name in self.country_metadata:
-            return self.country_metadata[country_name]
-
-        # Try fuzzy matching
-        country_lower = country_name.lower()
-        for key, value in self.country_metadata.items():
-            if key.lower() in country_lower or country_lower in key.lower():
-                return value
-
-        # Default
-        return {"region": "Unknown", "code": "XX", "continent": "Unknown"}
+        # Substrings can assign unrelated countries the same code (e.g. Niger and Nigeria).
+        label = normalize_country(country_name)
+        return self.country_metadata.get(label, {"region": "Unknown", "code": "XX", "continent": "Unknown"})
 
     def categorize_value(self, value: float) -> str:
         """
