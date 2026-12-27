@@ -1,6 +1,6 @@
 {
   "title": "All Foreign Gifts Around Us",
-  "description": "Tangible gifts given to U.S. federal employees by foreign governments, extracted from Federal Register notices (calendar years 2005-2022).",
+  "description": "Tangible gifts given to U.S. federal employees by foreign governments, extracted from Federal Register notices (calendar years 2005-2024).",
   "license": "Public domain (U.S. Government work)",
   "license_url": "https://www.usa.gov/government-works",
   "source": "Federal Register: Office of Protocol, Gifts to Federal Employees From Foreign Government Sources",
@@ -18,14 +18,18 @@
             "recipient_name": "Recipient name, honorifics removed.",
             "recipient_title": "Recipient's official title.",
             "gift_description": "Description of the gift.",
-            "received": "Date the gift was received (yyyy-mm-dd).",
+            "received": "Date received (yyyy-mm-dd, yyyy-mm or yyyy when incomplete).",
             "estimated_value": "Estimated value in USD. Null where the source listed a non-numeric value (e.g. \"Unknown\", \"In appraisal process\"); ranges (e.g. \"1000-1500\") resolve to the low end.",
             "disposition": "What happened to the gift (e.g. \"Transferred to NARA\").",
             "foreign_donor": "Donor's full name, title, and country as printed in the Federal Register notice.",
             "donor_name": "Donor name, honorifics removed. Blank when the recipient is an anonymous agency employee.",
             "donor_title": "Donor's official title.",
             "donor_country": "Donor's country.",
-            "circumstances": "Stated reason the gift was accepted rather than declined."
+            "circumstances": "Stated reason the gift was accepted rather than declined.",
+            "source_document": "Federal Register document number.",
+            "source_url": "Original notice PDF.",
+            "source_page": "Page in the PDF, counting from 1.",
+            "additional_sources": "Other document and page references for this gift, as JSON."
           }
         }
       },

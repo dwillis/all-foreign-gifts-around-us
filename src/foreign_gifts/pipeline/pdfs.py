@@ -1,33 +1,46 @@
-"""Download Federal Register PDFs.
-
-Text conversion is not a separate step — extract.py reads pages directly
-from the PDF via natural-pdf, with OCR fallback for scanned pages.
-"""
+"""Download Federal Register PDFs and look up their source metadata."""
 
 import json
+import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import requests
 
+DEFAULT_METADATA = "data/raw/federal_register.json"
+
+
+def pdf_sources(metadata_path: str) -> dict[str, dict]:
+    """Index the API's document numbers and PDF URLs by downloaded filename."""
+    metadata = json.loads(Path(metadata_path).read_text())
+    sources = {}
+    for item in metadata["results"]:
+        url = item.get("pdf_url")
+        if not url:
+            print(f"Skipping {item['document_number']}: no PDF URL", file=sys.stderr)
+            continue
+        filename = Path(urlsplit(url).path).name
+        sources[filename] = {
+            "source_document": item.get("document_number") or Path(filename).stem,
+            "source_url": url,
+        }
+    return sources
+
 
 def download_pdfs(
-    metadata_path: str = "data/raw/federal_register.json",
+    metadata_path: str = DEFAULT_METADATA,
     pdf_dir: str = "data/raw/pdfs",
 ) -> list[str]:
     pdf_dir_p = Path(pdf_dir)
     pdf_dir_p.mkdir(parents=True, exist_ok=True)
 
-    metadata = json.loads(Path(metadata_path).read_text())
-    pdf_urls = [item["pdf_url"] for item in metadata["results"] if "pdf_url" in item]
-
     downloaded = []
-    for url in pdf_urls:
-        filename = url.split("/")[-1]
+    for filename, source in pdf_sources(metadata_path).items():
         pdf_path = pdf_dir_p / filename
         if pdf_path.exists():
             continue
 
-        response = requests.get(url)
+        response = requests.get(source["source_url"], timeout=60)
         response.raise_for_status()
         pdf_path.write_bytes(response.content)
         print(f"Downloaded {pdf_path}")

@@ -61,9 +61,9 @@ all-foreign-gifts-around-us/
 
 Rebuilding the dataset from scratch runs through `uv run gifts pipeline <stage>`:
 
-1. **`fetch`** — Query the Federal Register API for foreign-gifts notices.
+1. **`fetch`** — Fetch every page of matching notices from the Federal Register API.
 2. **`download`** — Download the PDFs.
-3. **`extract`** — Read each PDF with [natural-pdf](https://github.com/jsoma/natural-pdf), stripping headers and OCR'ing scanned pages, then extract gift records per page via an LLM using a Pydantic schema.
+3. **`extract`** — Read each PDF with [natural-pdf](https://github.com/jsoma/natural-pdf), strip headers, apply OCR to scanned pages and extract gift records per page. The pipeline adds the source document, PDF URL and page number.
 4. **`combine`** — Deduplicate records across documents and merge `disposition` values.
 5. **`enrich`** — Use an LLM to split `foreign_donor` and `name_and_title` into structured donor/recipient name, title, and country.
 6. **`anonymize`** — Blank donor details for anonymous "Agency Employee" recipients.
@@ -102,7 +102,9 @@ git commit -m "Update dataset through <calendar year>"
 git push
 ```
 
-This is cheap to re-run: `fetch`/`download`/`extract` only touch notices and PDFs you don't already have (`extract` skips a PDF if its output JSON already exists), and `enrich` only sends *new* records to the LLM — it skips anything that already has `donor_name`/`recipient_name` filled in from a previous run. `combine` and `build-db` are pure local steps and always rebuild from everything on disk, so the output stays complete and deduplicated even though the LLM calls are incremental.
+Each run refreshes the entire notice list. Downloads and completed extractions are cached locally. Enrichment reuses previous results from `data/interim/enriched.json`. A fresh clone has no intermediate cache and requires a full extraction to rebuild.
+
+If a page fails, the pipeline stops before combining or publishing incomplete results. Rerun the command to retry the missing pages. A first run after upgrading also reprocesses older extraction files that lack page references, including unverified empty files. This can incur model charges. See the [workflow guide](docs/workflow.md) for details.
 
 Because [`site/index.html`](site/index.html) and [`site/metadata.json`](site/metadata.json) point Datasette Lite straight at the committed `data/gifts.db` on GitHub Pages, pushing the rebuilt file *is* the site update — there's no separate deploy step. The only manual follow-up is refreshing the gift-count/year-range numbers in `site/index.html`'s stat boxes and `site/metadata.json`'s description, which are display-only text, not read from the database.
 
@@ -113,12 +115,24 @@ Because [`site/index.html`](site/index.html) and [`site/metadata.json`](site/met
 | `name_and_title` | Recipient's full name and title, as printed |
 | `recipient_name` / `recipient_title` | Recipient name (honorifics removed) and title |
 | `gift_description` | Description of the gift |
-| `received` | Date received (yyyy-mm-dd) |
+| `received` | Date received (yyyy-mm-dd, yyyy-mm or yyyy when incomplete) |
 | `estimated_value` | Estimated value in USD |
 | `disposition` | What happened to the gift (e.g. "Transferred to NARA") |
 | `foreign_donor` | Donor's full name, title, and country, as printed |
 | `donor_name` / `donor_title` / `donor_country` | Donor name, title, and country |
 | `circumstances` | Stated reason the gift was accepted |
+| `source_document` | Federal Register document number |
+| `source_url` | Original PDF URL from the Federal Register manifest |
+| `source_page` | Page of the PDF, starting at 1. This can differ from the printed Federal Register page number. |
+| `additional_sources` | Other document and page references for a merged record. A list in JSON, encoded as JSON text in SQLite and CSV. |
+
+Open `source_url` with `#page=<source_page>` appended to jump to the page in a compatible PDF viewer. For the 2005–2007 annual reports, the page references come from PDF table rows. Other historical references were matched to local PDF text and extraction order. New extractions capture page numbers directly.
+
+### Historical coverage
+
+The 2005–2007 backfill added 1,511 records from notices [06-6688](https://www.govinfo.gov/content/pkg/FR-2006-08-09/pdf/06-6688.pdf), [E7-23674](https://www.govinfo.gov/content/pkg/FR-2007-12-07/pdf/E7-23674.pdf) and [E8-29759](https://www.govinfo.gov/content/pkg/FR-2008-12-22/pdf/E8-29759.pdf). The reporting year can differ from the year a gift was received. Two gifts also appear in the 2008 report and have both citations. The [2007 correction](https://www.govinfo.gov/content/pkg/FR-2009-01-21/pdf/E9-969.pdf) supplies the donor for the $147,000 jewelry set reported for Condoleezza Rice.
+
+The backfill preserves shared donor and recipient information across page breaks. It uses printed totals for groups with an explicit total, even when the itemized amounts disagree. Five dates were left blank because the source says “2005 or Before” or gives a year later than the report. Where the notice identifies someone only by office, such as “President,” the personal name is blank.
 
 ## Analysis Features
 

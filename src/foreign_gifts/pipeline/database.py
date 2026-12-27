@@ -4,6 +4,7 @@ import csv
 import json
 from pathlib import Path
 
+import click
 import sqlite_utils
 
 FTS_COLUMNS = ["gift_description", "foreign_donor", "name_and_title", "recipient_name"]
@@ -26,6 +27,10 @@ SCHEMA = {
     "donor_country": str,
     "recipient_name": str,
     "recipient_title": str,
+    "source_document": str,
+    "source_url": str,
+    "source_page": int,
+    "additional_sources": str,
 }
 
 
@@ -94,6 +99,10 @@ def _build_row(record: dict, idx: int) -> dict:
         "donor_country": donor_country,
         "recipient_name": record.get("recipient_name", ""),
         "recipient_title": record.get("recipient_title", ""),
+        "source_document": record.get("source_document"),
+        "source_url": record.get("source_url"),
+        "source_page": record.get("source_page"),
+        "additional_sources": record.get("additional_sources", []),
     }
 
 
@@ -105,12 +114,22 @@ def build_database(
 ) -> str:
     records = [r for r in json.loads(Path(input_path).read_text()) if _keep_record(r)]
     rows = [_build_row(record, idx) for idx, record in enumerate(records, start=1)]
+    if not rows:
+        raise click.ClickException("No publishable records. Check the extraction before rebuilding.")
+    if any(not row["source_document"] or not row["source_page"] for row in rows):
+        raise click.ClickException("Missing source documents or pages. Re-run extract, combine and enrich.")
 
     db = sqlite_utils.Database(db_path)
     table = db["gifts"]
     table.create(SCHEMA, pk="id", if_not_exists=True)
+    # Existing releases predate the source columns.
+    columns = table.columns_dict
+    for name, column_type in SCHEMA.items():
+        if name not in columns:
+            table.add_column(name, column_type)
     table.insert_all(rows, pk="id", replace=True, truncate=True)
     table.enable_fts(FTS_COLUMNS, create_triggers=True, replace=True)
+    db.conn.close()
 
     for out_path in (Path(csv_path).parent, Path(json_path).parent):
         out_path.mkdir(parents=True, exist_ok=True)
@@ -119,6 +138,7 @@ def build_database(
     with open(csv_path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(SCHEMA.keys()))
         writer.writeheader()
-        writer.writerows(rows)
+        for row in rows:
+            writer.writerow({**row, "additional_sources": json.dumps(row["additional_sources"])})
 
     return db_path

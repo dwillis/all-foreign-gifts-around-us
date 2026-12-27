@@ -266,14 +266,15 @@ def pipeline_download(metadata, pdf_dir):
 
 @pipeline.command("extract")
 @click.argument("pdf_path")
+@click.option("--metadata", default="data/raw/federal_register.json", show_default=True, help="Manifest for source document numbers and PDF URLs")
 @click.option("--output-dir", default="data/interim/extracted", show_default=True)
 @click.option("--model", default=None, help="llm model ID (default: GIFTS_MODEL env or claude-haiku-4.5)")
 @click.option("--overwrite", is_flag=True, help="Re-process and overwrite existing JSON output")
-def pipeline_extract(pdf_path, output_dir, model, overwrite):
+def pipeline_extract(pdf_path, metadata, output_dir, model, overwrite):
     """Extract gift records from a Federal Register PDF or directory of PDFs."""
     from foreign_gifts.pipeline.extract import extract_directory_or_file
 
-    total = extract_directory_or_file(pdf_path, output_dir, model, overwrite)
+    total = extract_directory_or_file(pdf_path, output_dir, model, overwrite, metadata)
     click.echo(f"Total records extracted: {total}")
 
 

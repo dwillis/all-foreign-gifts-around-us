@@ -34,7 +34,7 @@ uv run gifts pipeline all --model claude-haiku-4.5
 uv run gifts pipeline fetch
 ```
 
-Queries the Federal Register API for "Gifts to Federal Employees from Foreign Government Sources" notices from the State Department.
+Fetches every result page from the Federal Register API for "Gifts to Federal Employees from Foreign Government Sources" notices from the State Department.
 
 ### 2. Download PDFs
 
@@ -42,7 +42,7 @@ Queries the Federal Register API for "Gifts to Federal Employees from Foreign Go
 uv run gifts pipeline download
 ```
 
-Skips any PDF already present in `data/raw/pdfs/`.
+Skips any PDF already present in `data/raw/pdfs/`. Notices without a PDF URL are reported and skipped.
 
 ### 3. Extract gift records
 
@@ -52,7 +52,11 @@ uv run gifts pipeline extract data/raw/pdfs --model claude-haiku-4.5
 
 For each page: find and strip the Federal Register running header, OCR if the page has almost no extractable text, skip pages without gift-record markers ("Rec'd", "Est. Value", "Excellency", etc.), then ask the model to extract all gift records on the page against the `GiftRecordList` schema (`src/foreign_gifts/models.py`). You can also point this at a single PDF: `uv run gifts pipeline extract data/raw/pdfs/2024-03129.pdf`.
 
-Pass `--overwrite` to re-process PDFs that already have output JSON.
+The extractor adds `source_document`, `source_url` and `source_page` directly from the manifest and the PDF's one-based page position. Use `--metadata PATH` if you downloaded using a custom manifest. A standalone PDF without a matching entry uses its filename stem as the document identifier and a null URL.
+
+Successful pages, including pages with no gifts, are saved to `<document>.json.partial` while a PDF is in progress. On failure the command exits with an error, leaves any previous completed document intact and blocks `combine`. Run `extract` or `pipeline all` again without `--overwrite` to retry the missing pages. A changed PDF invalidates the partial results.
+
+Pass `--overwrite` to discard partial progress and reprocess the whole PDF. Legacy extractions without page references and older empty outputs without a `.json.empty` completion marker are reprocessed once. Budget for these model calls when upgrading.
 
 ### 4. Combine and deduplicate
 
@@ -61,6 +65,8 @@ uv run gifts pipeline combine
 ```
 
 Merges every file in `data/interim/extracted/` into one list, deduplicating on all fields except `disposition` and merging `disposition` values into an array for records that appear in more than one notice (a gift can be reported as "Pending Transfer to NARA" one year and "Transferred to NARA" the next).
+
+Source fields do not affect matching. The first document and page are kept as the primary source. Every other distinct document and page is retained in `additional_sources` through enrichment and export.
 
 ### 5. Enrich donor and recipient details
 
@@ -112,13 +118,13 @@ See [Analysis Features](analysis_features.md) for the full command and API refer
 
 1. **Cost management**: `extract` and `enrich` are the only stages that call an LLM. Test on a single PDF (`gifts pipeline extract data/raw/pdfs/<file>.pdf`) before running the full directory.
 2. **Quality checks**: spot-check a sample of extracted records against the source PDF, especially for scanned/OCR'd pages.
-3. **Re-running**: `extract` skips PDFs that already have output JSON unless you pass `--overwrite`; the other stages simply overwrite their output each run.
+3. **Re-running**: keep the intermediate directory to preserve completed pages and enrichment results.
 
 ## Troubleshooting
 
 ### LLM extraction errors
 
-`extract` falls back to a plain JSON-array prompt if schema-based extraction fails, and logs both failures to stderr. If a page consistently fails, check the OCR'd text quality or try a stronger model with `--model`.
+`extract` falls back to a plain JSON-array prompt if schema-based extraction fails, and validates both response formats against the gift schema. Failures are logged to stderr and retried on the next run. If a page consistently fails, check the OCR'd text quality or try a stronger model with `--model`.
 
 ### JSON parsing errors
 
@@ -126,4 +132,4 @@ Check the stderr output from `extract`/`enrich` for `[schema extraction failed: 
 
 ### Database errors
 
-`build-db` expects the shape produced by `enrich` (`GiftRecord` fields plus `donor_name`/`donor_title`/`donor_country`/`recipient_name`/`recipient_title`). If it errors, check `data/interim/enriched.json` for missing fields.
+`build-db` expects the shape produced by `enrich` (`GiftRecord` fields, source document and page, plus `donor_name`/`donor_title`/`donor_country`/`recipient_name`/`recipient_title`). If it errors, check `data/interim/enriched.json` for missing fields.
