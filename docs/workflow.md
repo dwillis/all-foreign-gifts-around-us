@@ -84,7 +84,7 @@ uv run gifts pipeline enrich --model claude-haiku-4.5
 
 Asks the model to split `foreign_donor` into `donor_name` / `donor_title` / `donor_country`, and `name_and_title` into `recipient_name` / `recipient_title`.
 
-This step is incremental: it compares each record against the existing `data/interim/enriched.json` and reuses the prior result for anything already successfully enriched, only calling the LLM for new records or ones that failed last time. Delete `data/interim/enriched.json` first if you want to force a full re-enrichment.
+This step checks donor and recipient details independently against `data/interim/enriched.json`. If one side is malformed or entirely blank, the next run retries just that side. An unnamed donor can still have a valid title or country. Standalone disclosure exemptions and anonymous agency employee labels are handled locally. Delete `data/interim/enriched.json` first if you want to force a full re-enrichment.
 
 Each distinct donor/recipient string is sent only once per run, 3 at a time by default (`--workers` changes this). Rate-limited calls wait and retry automatically. Progress prints about every 10 seconds. Results are saved to `data/interim/enriched.json.partial.jsonl` as they arrive, so if a run is interrupted, run the same command again to resume. Both individual and batch responses must pass schema validation before checkpointing. Invalid checkpoint entries are retried.
 
@@ -112,7 +112,13 @@ uv run gifts pipeline build-db
 
 Writes `data/gifts.db` (with FTS5 full-text search enabled on the description/name/donor fields), `data/gifts.csv`, and `data/gifts.json`.
 
-Before publishing, review `data/interim/enriched.quality.json` alongside the exports. The report compares the prior SQLite snapshot with the new records by year, total value, missing dates and values, and document coverage including secondary citations. It also lists correction counts and candidate duplicate IDs for manual review. Candidates share a date and amount plus either the description or both parties. The pipeline leaves uncertain pairs separate. Lost years or documents trigger a warning during the build.
+Run `uv run gifts pipeline build-db --check-only` to preview the rebuild without writing SQLite, CSV or JSON exports. Both modes write `data/interim/enriched.quality.json` beside the input. The report compares the prior SQLite snapshot with the proposed records by year, total value, missing dates and values, and notice coverage including secondary citations. Each gift counts once per notice it cites. On a first build the baseline is empty.
+
+Check `issue_ids` for invalid dates and missing structured details. The report excludes intentionally withheld details from those lists. It also shows correction counts and possible duplicate pairs with matching dates and amounts plus either matching descriptions or matching parties. IDs refer to the proposed snapshot.
+
+The 7,956-gift snapshot uses the printed organization names for the [U.S. Embassy in the Netherlands](https://www.govinfo.gov/content/pkg/FR-2018-01-11/pdf/2018-00365.pdf#page=17) and the [Agricultural Research Service](https://www.govinfo.gov/content/pkg/FR-2019-03-07/pdf/2019-04063.pdf#page=22). Record 4726 remains flagged. The [travel table](https://www.govinfo.gov/content/pkg/FR-2020-02-25/pdf/2020-03722.pdf#page=16) places the Seoul seminar in the donor column and the Korean Fair Trade Commission in the description. The source fields retain that wording and the structured donor fields are blank.
+
+Both `build-db` and `pipeline all` stop before replacing exports if a previously represented year disappears or fewer gifts cite any notice. Inspect the report and source pages. If the reduction is intentional, use `uv run gifts pipeline build-db --allow-coverage-loss` to publish from the same cache. This flag only overrides coverage checks. The [notice coverage fixture](../tests/fixtures/notice_coverage.json) records the reviewed minimum counts for the published dataset. Update affected counts when accepting a verified reduction or adding a new notice.
 
 Rebuilding an existing database reuses IDs for unchanged source rows. Corrected rows may receive new IDs. Use the document and page citations to trace a gift across releases.
 

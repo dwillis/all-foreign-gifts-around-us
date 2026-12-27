@@ -168,3 +168,19 @@ def test_invalid_successful_batch_item_is_retried(batches, paths, monkeypatch):
     enrich(str(source), str(out), batch=True)
     assert _sent(batches.created[1]) == {"Recipient 0"}
     assert json.loads(out.read_text())[0]["recipient_name"] == "Recipient 0"
+
+
+def test_no_blank_successes_in_batch_checkpoint(batches, paths, monkeypatch):
+    source, out, _ = paths
+    source.write_text(json.dumps(_records(0)))
+    original = llm_batch.iter_results
+
+    def blank(client, batch_id):
+        for key, details, error in original(client, batch_id):
+            yield key, dict.fromkeys(details, "  "), error
+
+    monkeypatch.setattr(llm_batch, "iter_results", blank)
+    checkpoint = out.with_suffix(".json.partial.jsonl")
+    results = {}
+    enrich_module._run_batch([("donor", "Donor 0")], results, checkpoint, paths[2], enrich_module.get_model())
+    assert not results and not checkpoint.read_text().strip()

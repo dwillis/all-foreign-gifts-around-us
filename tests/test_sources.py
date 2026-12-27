@@ -69,11 +69,13 @@ def test_published_sources_agree_across_formats():
     with sqlite3.connect(f"file:{data / 'gifts.db'}?mode=ro", uri=True) as db, (data / "gifts.csv").open() as f:
         db.row_factory = sqlite3.Row
         for row, sql, text in zip(records, db.execute("SELECT * FROM gifts ORDER BY id"), csv.DictReader(f), strict=True):
-            assert row["id"] == sql["id"] == int(text["id"])
-            for field in ("source_document", "source_url"):
-                assert row[field] == sql[field] == text[field]
-            assert row["source_page"] == sql["source_page"] == int(text["source_page"])
-            assert row["additional_sources"] == json.loads(sql["additional_sources"]) == json.loads(text["additional_sources"])
+            assert set(row) == set(sql.keys()) == set(text)
+            for field, value in row.items():
+                if field == "additional_sources":
+                    assert value == json.loads(sql[field]) == json.loads(text[field])
+                else:
+                    assert value == sql[field]
+                    assert text[field] == ("" if value is None else str(value))
             for source in [row, *row["additional_sources"]]:
                 assert source["source_document"]
                 assert source["source_url"].startswith("https://")
@@ -106,12 +108,16 @@ def test_rebuild_compares_coverage_and_preserves_ids_for_repeated_rows(tmp_path)
     build_database(str(path), str(db), str(csv_path), str(snapshot))
     possible = {**gift, "source_document": "B", "foreign_donor": "Somebody else"}
     path.write_text(json.dumps([possible, gift, gift]))
-    build_database(str(path), str(db), str(csv_path), str(snapshot))
+    before = [f.read_bytes() for f in (db, csv_path, snapshot)]
+    with pytest.raises(click.ClickException, match="Coverage decreased"):
+        build_database(str(path), str(db), str(csv_path), str(snapshot))
+    assert [f.read_bytes() for f in (db, csv_path, snapshot)] == before
     report = json.loads((tmp_path / "enriched.quality.json").read_text())
     assert report["removed_years"] == ["2019"] and report["removed_documents"] == ["C"]
     assert report["possible_duplicate_ids"] == [[2, 4], [3, 4]]
     assert report["current"]["value_usd"] == 1500
     assert report["previous"]["by_year"] == {"2019": 1, "2020": 2}
+    build_database(str(path), str(db), str(csv_path), str(snapshot), allow_coverage_loss=True)
     assert [r["id"] for r in json.loads(snapshot.read_text())] == [2, 3, 4]
 
 

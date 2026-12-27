@@ -239,3 +239,52 @@ def test_invalid_responses_and_malformed_checkpoints_are_retried(tmp_path, monke
     enrich(str(source), str(out))
     assert model.calls == 1
     assert json.loads(out.read_text())[0]["donor_name"] == "John Smith"
+
+
+def test_bad_cached_field_and_blank_checkpoint_retry_only_the_failed_side(tmp_path, monkeypatch):
+    source, out = tmp_path / "combined.json", tmp_path / "enriched.json"
+    source.write_text(json.dumps([RECORD_A]))
+    out.write_text(json.dumps([
+        None, {"foreign_donor": []},
+        {**RECORD_A, "recipient_title": "Secretary", "recipient_name": "Jane Doe",
+         "donor_name": ["invalid"], "donor_country": "Testland"},
+    ]))
+    checkpoint = tmp_path / "enriched.json.partial.jsonl"
+    checkpoint.write_text(json.dumps({
+        "kind": "donor", "text": RECORD_A["foreign_donor"],
+        "details": {"donor_name": "   ", "donor_title": "", "donor_country": ""},
+    }))
+    model = EchoModel()
+    _patch_model(monkeypatch, model)
+    enrich(str(source), str(out))
+    assert model.prompts == [RECORD_A["foreign_donor"]]
+    [row] = json.loads(out.read_text())
+    assert row["recipient_title"] == "Secretary" and row["donor_name"] == RECORD_A["foreign_donor"]
+
+
+def test_anonymous_and_statutory_placeholders_skip_calls_and_ignore_stale_results(tmp_path, monkeypatch):
+    source, out = tmp_path / "combined.json", tmp_path / "enriched.json"
+    rows = [
+        {**RECORD_A, "name_and_title": "An Agency Employee"},
+        {**RECORD_B, "name_and_title": "5 U.S.C. §7342(f)(4), as amended", "foreign_donor": "50 U.S.C. 403–(1)(i)"},
+    ]
+    source.write_text(json.dumps(rows))
+    out.write_text(json.dumps([{**r, "donor_country": "Testland", "recipient_name": "Jane Doe"} for r in rows]))
+    monkeypatch.setattr(enrich_module, "get_model", lambda _: pytest.fail("no model needed"))
+    enrich(str(source), str(out))
+    anonymous, redacted = json.loads(out.read_text())
+    assert anonymous["recipient_title"] == "Agency Employee"
+    for row in (anonymous, redacted):
+        assert row["recipient_name"] == row["donor_name"] == row["donor_country"] == ""
+    assert redacted["recipient_title"] == ""
+
+
+def test_blank_responses_never_enter_checkpoint(tmp_path):
+    class EmptyModel:
+        def prompt(self, prompt, system, schema):
+            return FakeResponse(json.dumps({field: "  " for field in schema.model_fields}))
+
+    checkpoint = tmp_path / "calls.jsonl"
+    results = {}
+    enrich_module._run_calls([("donor", "name"), ("recipient", "other")], results, checkpoint, EmptyModel(), 1)
+    assert not results and not checkpoint.read_text().strip()

@@ -319,12 +319,16 @@ def pipeline_anonymize(input_path):
 @click.option("--db", "db_path", default=DEFAULT_DB, show_default=True)
 @click.option("--csv", "csv_path", default="data/gifts.csv", show_default=True)
 @click.option("--json", "json_path", default="data/gifts.json", show_default=True)
-def pipeline_build_db(input_path, db_path, csv_path, json_path):
+@click.option("--check-only", is_flag=True, help="Write the quality report without changing any exports.")
+@click.option("--allow-coverage-loss", is_flag=True, help="Accept reviewed losses of years or notice coverage.")
+def pipeline_build_db(input_path, db_path, csv_path, json_path, check_only, allow_coverage_loss):
     """Build gifts.db, gifts.csv, and gifts.json from enriched records."""
     from foreign_gifts.pipeline.database import build_database
 
-    path = build_database(input_path, db_path, csv_path, json_path)
-    click.echo(f"Database built at {path}")
+    path = build_database(input_path, db_path, csv_path, json_path,
+                          check_only=check_only, allow_coverage_loss=allow_coverage_loss)
+    if not check_only:
+        click.echo(f"Database built at {path}")
 
 
 @pipeline.command("all")

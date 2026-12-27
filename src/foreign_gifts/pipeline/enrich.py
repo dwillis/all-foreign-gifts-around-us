@@ -32,6 +32,7 @@ from pydantic import ValidationError
 from foreign_gifts import llm_batch
 from foreign_gifts.llm_client import get_model
 from foreign_gifts.models import DonorDetails, RecipientDetails
+from foreign_gifts.pipeline.anonymize import anonymous_employee, is_withheld
 
 DONOR_SYSTEM_PROMPT = (
     "Extract the donor name (without honorifics), title, and country from the "
@@ -39,7 +40,8 @@ DONOR_SYSTEM_PROMPT = (
 )
 RECIPIENT_SYSTEM_PROMPT = (
     "Extract the recipient name (without honorifics) and title from the "
-    "provided name_and_title string."
+    "provided name_and_title string. If an organization alone received the gift, "
+    "use its full printed name as recipient_name and leave recipient_title blank."
 )
 
 # Reuse enrichment only for unchanged raw inputs. Dispositions and citations
@@ -76,7 +78,22 @@ def _load_previous(output_path: str) -> dict[tuple, dict]:
         previous = json.loads(path.read_text())
     except json.JSONDecodeError:
         return {}
-    return {_identity_key(r): r for r in previous}
+    if not isinstance(previous, list):
+        return {}
+    valid = {}
+    for row in previous:
+        if not isinstance(row, dict) or not all(isinstance(row.get(k, ""), str) for k in IDENTITY_FIELDS):
+            continue
+        details = valid.setdefault(_identity_key(row), {})
+        for kind, (_, fields, _) in KINDS.items():
+            # Legacy caches sometimes omit blank fields. Validate each side
+            # independently so a bad donor does not invalidate the recipient.
+            values = {field: row.get(field, "") for field in fields}
+            try:
+                details[kind] = BATCH_SPECS[kind][1].model_validate(values).model_dump()
+            except ValidationError:
+                continue
+    return valid
 
 
 def extract_donor_details(foreign_donor: str, model) -> dict:
@@ -260,13 +277,15 @@ def enrich(
 
     needed = []  # (record, kind, text) for everything not reusable from output_path
     for record in records:
-        prior = previous.get(_identity_key(record))
+        prior = previous.get(_identity_key(record), {})
         for kind, (source, fields, _) in KINDS.items():
-            text = record.get(source)
-            if not text:
-                continue
-            if prior and any(prior.get(field) for field in fields):
-                record.update({field: prior.get(field, "") for field in fields})
+            text = record.get(source) or ""
+            if not text.strip() or is_withheld(text) or (kind == "donor" and anonymous_employee(record)):
+                record.update(dict.fromkeys(fields, ""))
+            elif kind == "recipient" and anonymous_employee(record):
+                record.update(recipient_name="", recipient_title="Agency Employee")
+            elif kind in prior:
+                record.update(prior[kind])
             else:
                 needed.append((record, kind, text))
 

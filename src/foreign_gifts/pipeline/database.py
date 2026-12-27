@@ -2,12 +2,16 @@
 
 import csv
 import json
+import math
+import sqlite3
 from collections import defaultdict, deque
+from contextlib import closing
 from pathlib import Path
 
 import click
 import sqlite_utils
 
+from foreign_gifts.pipeline.anonymize import anonymous_employee, is_withheld
 from foreign_gifts.pipeline.quality import compare
 
 FTS_COLUMNS = ["gift_description", "foreign_donor", "name_and_title", "recipient_name"]
@@ -83,10 +87,10 @@ def _build_row(record: dict, idx: int) -> dict:
     donor_title = record.get("donor_title") or ""
     donor_country = record.get("donor_country") or None
 
-    if donor_name in ("Kingdom of Saudi Arabia", "Republic of Iraq"):
+    if anonymous_employee(record) or is_withheld(record.get("foreign_donor") or ""):
+        donor_name, donor_title, donor_country = "", "", None
+    elif donor_name in ("Kingdom of Saudi Arabia", "Republic of Iraq"):
         donor_country, donor_name, donor_title = donor_name, donor_title, None
-    elif donor_name == "":
-        donor_country = None
 
     return {
         "id": idx,
@@ -129,19 +133,70 @@ def _reuse_ids(previous: list[dict], rows: list[dict]) -> None:
     rows.sort(key=lambda row: row["id"])
 
 
+def _previous_rows(path: Path) -> list[dict]:
+    """Read the baseline without creating or migrating a database during review."""
+    if not path.exists():
+        return []
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='gifts'").fetchone():
+            return []
+        db.row_factory = sqlite3.Row
+        # A prior release can predate some columns.
+        defaults = dict.fromkeys(SCHEMA)
+        return [{**defaults, **row} for row in db.execute("SELECT * FROM gifts ORDER BY id")]
+
+
+def _check_coverage(report: dict, allow_coverage_loss: bool) -> None:
+    changes = report["changes"]
+    count = report["current"]["records"]
+    click.echo(f"{count:,} gifts ({changes['records']:+,}), estimated value change {changes['value_usd']:+,.2f} USD")
+    for issue, ids in report["issue_ids"].items():
+        if ids:
+            click.echo(f"Review {issue.replace('_', ' ')} in the report ({len(ids)} affected).")
+    reduced = [doc for doc, change in changes["by_document"].items() if change < 0]
+    if reduced:
+        click.echo(f"Fewer records citing {', '.join(reduced)}", err=True)
+    if report["removed_years"]:
+        click.echo(f"Lost years {', '.join(report['removed_years'])}", err=True)
+    if (reduced or report["removed_years"]) and not allow_coverage_loss:
+        raise click.ClickException(
+            "Coverage decreased. Published files are unchanged. Review the report before using "
+            "pipeline build-db --allow-coverage-loss."
+        )
+
+
 def build_database(
     input_path: str = "data/interim/enriched.json",
     db_path: str = "data/gifts.db",
     csv_path: str = "data/gifts.csv",
     json_path: str = "data/gifts.json",
+    *,
+    check_only: bool = False,
+    allow_coverage_loss: bool = False,
 ) -> str:
     records = [r for r in json.loads(Path(input_path).read_text()) if _keep_record(r)]
     rows = [_build_row(record, idx) for idx, record in enumerate(records, start=1)]
     if not rows:
         raise click.ClickException("No publishable records. Check the extraction before rebuilding.")
-    if any(not row["source_document"] or not row["source_page"] for row in rows):
+    if any(not ref.get("source_document") or type(ref.get("source_page")) is not int or ref["source_page"] < 1
+           for row in rows for ref in [row, *row["additional_sources"]]):
         raise click.ClickException("Missing source documents or pages. Re-run extract, combine and enrich.")
+    if any(not math.isfinite(row["estimated_value"]) for row in rows if row["estimated_value"] is not None):
+        raise click.ClickException("Non-finite gift value. Check estimated_value before rebuilding.")
 
+    previous = _previous_rows(Path(db_path))
+    _reuse_ids(previous, rows)
+    report = compare(previous, rows)
+    report_path = Path(input_path).with_suffix(".quality.json")
+    if report_path.resolve() in {Path(p).resolve() for p in (db_path, csv_path, json_path)}:
+        raise click.ClickException("The quality report must have a different path from all exports.")
+    report_path.write_text(json.dumps(report, indent=2))
+    click.echo(f"Quality report written to {report_path}")
+    _check_coverage(report, allow_coverage_loss)
+    if check_only:
+        return str(report_path)
+
+    Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     db = sqlite_utils.Database(db_path)
     table = db["gifts"]
     table.create(SCHEMA, pk="id", if_not_exists=True)
@@ -150,14 +205,6 @@ def build_database(
     for name, column_type in SCHEMA.items():
         if name not in columns:
             table.add_column(name, column_type)
-    previous = list(table.rows_where(order_by="id"))
-    _reuse_ids(previous, rows)
-    report = compare(previous, rows)
-    report_path = Path(input_path).with_suffix(".quality.json")
-    report_path.write_text(json.dumps(report, indent=2))
-    click.echo(f"Quality report written to {report_path}")
-    if report["removed_years"] or report["removed_documents"]:
-        click.echo("Warning: year or document coverage decreased. Check the quality report.", err=True)
     table.insert_all(rows, pk="id", replace=True, truncate=True)
     table.enable_fts(FTS_COLUMNS, create_triggers=True, replace=True)
     db.conn.close()

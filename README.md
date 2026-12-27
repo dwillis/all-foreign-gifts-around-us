@@ -104,6 +104,8 @@ git push
 
 Each run refreshes the entire notice list. Downloads and completed extractions are cached locally. Enrichment reuses previous results from `data/interim/enriched.json`. A fresh clone has no intermediate cache and requires a full extraction to rebuild.
 
+Run `uv run gifts pipeline build-db --check-only` to compare a cached rebuild against the current database without replacing any exports. Review `data/interim/enriched.quality.json` for changes in totals, coverage, missing details and possible duplicates. If a year disappears or fewer records cite a notice, publication stops pending [review of the change](docs/workflow.md#7-build-the-database-and-exports).
+
 If a page fails, the pipeline stops before combining or publishing incomplete results. Rerun the command to retry the missing pages. A first run after upgrading also reprocesses older extraction files that lack page references, including unverified empty files. This can incur model charges. See the [workflow guide](docs/workflow.md) for details.
 
 Because [`site/index.html`](site/index.html) and [`site/metadata.json`](site/metadata.json) point Datasette Lite straight at the committed `data/gifts.db` on GitHub Pages, pushing the rebuilt file *is* the site update — there's no separate deploy step. The only manual follow-up is refreshing the gift-count/year-range numbers in `site/index.html`'s stat boxes and `site/metadata.json`'s description, which are display-only text, not read from the database.
